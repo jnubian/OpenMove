@@ -81,7 +81,7 @@ This fork adds the following on top of upstream OpenMove:
 
 - **ISS Tracker** — landscape real time tracker of the International Space Station with city/reference data (`ISS.qml`).
 
-<p><img src="docs/images/custom/iss.png" width="45%" /></p>
+<p><img src="docs/images/custom/iss.png?v=2" width="45%" /></p>
 
 - **Calendar** — Daily Calendar synched to Google Calendar (requires secret url).
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
