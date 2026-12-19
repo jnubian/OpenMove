@@ -41,6 +41,21 @@ no tracking; it only goes online for things like weather and news. Your notebook
 
 A device you paid for should do what you want. Fork it, break it, make it better.
 
+## Don't Panic Edition changes
+
+This fork adds the following on top of upstream OpenMove:
+
+- **Security Lock (Passcode)** — wake/boot PIN lock (`LockPage.qml`), salted SHA-256 PIN hash storage, SSH recovery.
+- **Library (EPUB Reader)** — stock-library EPUB reader (`EpubReader.qml`) with covers, page counts, hide, swipe/dictionary, per-book settings/position; PDFs handed to KOReader.
+- **NYC Subway** — Roosevelt Island live uptown/downtown countdowns plus subway map (`Subway.qml`, `SubwayMap.qml`).
+- **BBS** — Telnet BBS directory + terminal (`BBS.qml`, `BbsTerm.js`) via `bbs-session` daemon.
+- **Gopher** — Gopher client (`Gopher.qml`) via `gopher-fetch` daemon/file protocol.
+- **ISS Tracker** — ISS map/tracker (`ISS.qml`) with city/reference data.
+- **Calendar** — upcoming events view with deduped next-8 list, tap-a-day detail view, and past-event browsing.
+- **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
+
+See [`docs/custom-features.md`](docs/custom-features.md) for details and screenshot slots.
+
 <table>
 <tr>
 <td width="42%"><img src="docs/images/demo.gif" alt="OpenMove on a reMarkable Paper Pro Move: the app list, games, chess, sudoku, the sleep screen, settings and the spirit level"></td>

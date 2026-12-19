@@ -74,6 +74,16 @@ An ISS tracking page.
 - **Context:** displays orbital/path information and relevant ISS details (including ham radio frequencies/UTC/time-related info as implemented).
 - **Data:** uses local city/reference data (`CityData.js`) for map/city navigation.
 
+## Calendar
+
+**Files:** `rmshell/qml/CalendarPage.qml`
+
+Improved calendar view.
+
+- **Upcoming events:** shows the next 8 deduped upcoming events.
+- **Day view:** tap a day to see only that day’s events.
+- **Past events:** past events remain browsable.
+
 ## Radio Frequencies
 
 **Files:** `rmshell/qml/RadioFrequencies.qml`, `rmshell/qml/RadioData.js`, `rmshell/qml/RadioList.qml`, `rmshell/qml/NyEmergencyFrequencies.qml`, `rmshell/qml/NyRepeaters.qml`, `rmshell/qml/MarineVHF.qml`, `rmshell/qml/Airband.qml`
