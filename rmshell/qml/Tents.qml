@@ -1,7 +1,6 @@
 import QtQuick
 import "HintsLogic.js" as HL
 import "TentsLib.js" as L
-import "GameSave.js" as GS
 Item {
     id: tw
     property int n: 6
@@ -27,7 +26,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.tents(tw.n, tw.trees, tw.rows, tw.cols, tw.st)
-        if (!hintText && h.kind !== "none") { hints++; saveGame() }
+        if (!hintText && h.kind !== "none") hints++
         // hint lines from HintsLogic.tents():
         // t: "This tent can't be right. Clear it"  // t: "This grass mark can't be right. Clear it"  // t: "Some of these marks can't all be right. Clear one"
         // t: "This tree has only one free square beside it: a tent goes there"
@@ -43,18 +42,6 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onStChanged: clearHint()
     function save() { sys.writeData("tents", JSON.stringify(rec)) }
-    // the game in progress, saved after every move (own data name; the stats above stay as they were)
-    function saveGame() {
-        sys.writeData("tents_game", solved ? "" : JSON.stringify({ n: n, trees: trees, rows: rows, cols: cols, st: st, hints: hints, el: GS.elapsedSec(Date.now(), startT) }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("tents_game"), function(o) { return sizes.indexOf(o.n) >= 0 && GS.isArr(o.trees, o.n * o.n)
-            && GS.isArr(o.st, o.n * o.n) && GS.isArr(o.rows, o.n) && GS.isArr(o.cols, o.n) })
-        if (!o) return false
-        n = o.n; trees = o.trees; rows = o.rows; cols = o.cols; st = o.st; hints = o.hints || 0
-        solved = false; startT = GS.startFor(Date.now(), o.el); clearHint(); refresh()
-        return !solved
-    }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function tentArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
     function refresh() {
@@ -63,7 +50,6 @@ Item {
         if (r.ok && !solved) finish()
         // msg stays English (compared below) and is shown through root.t:  // t: "Solved in %1!"  // t: "Keep going"
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
-        saveGame()
     }
     function finish() {
         solved = true
@@ -94,7 +80,7 @@ Item {
     }
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("tents") || "{}") } catch (e) { rec = {} }
-        if (!restoreGame()) newPuzzle()
+        newPuzzle()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
@@ -152,13 +138,13 @@ Item {
                 Text {
                     visible: parent.isTree
                     anchors.centerIn: parent; text: "♣"
-                    font.family: "DejaVu Sans"; font.pixelSize: Math.floor(tw.cs * 0.6)
+                    font.family: "Noto Sans"; font.pixelSize: Math.floor(tw.cs * 0.6)
                     color: root.green
                 }
                 Text {
                     visible: parent.sv === 1
                     anchors.centerIn: parent; text: "▲"
-                    font.family: "DejaVu Sans"; font.pixelSize: Math.floor(tw.cs * 0.5)
+                    font.family: "Noto Sans"; font.pixelSize: Math.floor(tw.cs * 0.5)
                     color: "black"
                 }
                 Rectangle {

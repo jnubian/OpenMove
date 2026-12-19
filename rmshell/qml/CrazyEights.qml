@@ -1,7 +1,6 @@
 import QtQuick
 import "Cards.js" as C
 import "HintsCards.js" as HC
-import "Resume.js" as R
 Item {
     id: ce
     readonly property var names: ["You", "Ada", "Bram"]
@@ -37,46 +36,35 @@ Item {
     }
     Timer { id: hintT; interval: 8000; onTriggered: ce.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: ce.showHint() }
-    // The game in progress is kept after every move and picked up again when the page opens (a finished game starts fresh, the win counts stay).
-    function save() { sys.writeData("crazyeights", JSON.stringify({ hands: hands, stock: stock, pile: pile, suit: suit, turn: turn, wins: wins, msg: msg, over: over, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("crazyeights"))
-        if (!R.check(o, { hands: "array", stock: "array", pile: "array", suit: "number", turn: "number", wins: "array", over: "boolean" }) || o.hands.length !== 3 || !o.pile.length) return false
-        wins = o.wins
-        if (o.over) return false
-        hands = o.hands; stock = o.stock; pile = o.pile; suit = o.suit; turn = o.turn; msg = o.msg || ""; over = false; choosing = false; hints = o.hints || 0
-        if (turn > 0) bot.restart()
-        return true
-    }
     function sortH(h) { return h.slice().sort(function(a, b) { return a.s - b.s || a.r - b.r }) }
     function deal() { var d = C.deck(1), h = [[], [], []]; for (var i = 0; i < 21; i++) h[i % 3].push(d.pop()); var t = d.pop(); while (t.r === 8) { d.unshift(t); t = d.pop() }
-                      hands = h.map(sortH); stock = d; pile = [t]; suit = t.s; turn = 0; over = false; choosing = false; hints = 0; clearHint(); msg = root.t("Match the suit or rank · 8s are wild"); save() }
+                      hands = h.map(sortH); stock = d; pile = [t]; suit = t.s; turn = 0; over = false; choosing = false; hints = 0; clearHint(); msg = root.t("Match the suit or rank · 8s are wild") }
     function ok(c) { return c.r === 8 || c.s === suit || (topCard && c.r === topCard.r) }
     function draw(p) {
         if (p === 0) clearHint()
         var s = stock.slice(), pl = pile.slice()
         if (!s.length) { if (pl.length <= 1) return false; var t = pl.pop(); s = pl; for (var i = s.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = s[i]; s[i] = s[j]; s[j] = x } pl = [t] }
-        var h = hands.map(function(x) { return x.slice() }); h[p].push(s.pop()); h[p] = p === 0 ? sortH(h[p]) : h[p]; hands = h; stock = s; pile = pl; save(); return true
+        var h = hands.map(function(x) { return x.slice() }); h[p].push(s.pop()); h[p] = p === 0 ? sortH(h[p]) : h[p]; hands = h; stock = s; pile = pl; return true
     }
     function play(p, c, newSuit) {
         if (p === 0) clearHint()
         var h = hands.map(function(x) { return x.slice() }); h[p] = h[p].filter(function(x) { return x !== c }); hands = h
         pile = pile.concat([c]); suit = c.r === 8 ? newSuit : c.s
-        if (!h[p].length) { var w = wins.slice(); w[p]++; wins = w; over = true; msg = p === 0 ? root.t("You win!") : root.t("%1 wins", names[p]); save(); return }
+        if (!h[p].length) { var w = wins.slice(); w[p]++; wins = w; over = true; msg = p === 0 ? root.t("You win!") : root.t("%1 wins", names[p]); return }
         msg = p ? (c.r === 8 ? root.t("%1 played an 8 · %2", names[p], ["♠", "♥", "♦", "♣"][newSuit]) : root.t("%1 played", names[p])) : ""
-        next(); save()
+        next()
     }
     function next() { turn = (turn + 1) % 3; if (turn) bot.restart() }
     function botMove() {
         var p = turn, guard = 0
-        while (!hands[p].some(ok) && guard++ < 60) if (!draw(p)) { msg = root.t("%1 passes", names[p]); next(); save(); return }
+        while (!hands[p].some(ok) && guard++ < 60) if (!draw(p)) { msg = root.t("%1 passes", names[p]); next(); return }
         var opts = hands[p].filter(ok), non8 = opts.filter(function(c) { return c.r !== 8 })
         var c = non8.length ? non8[Math.floor(Math.random() * non8.length)] : opts[0]
         var cnt = [0, 0, 0, 0]; hands[p].forEach(function(x) { if (x !== c) cnt[x.s]++ })
         play(p, c, cnt.indexOf(Math.max.apply(null, cnt)))
     }
     Timer { id: bot; interval: 800; onTriggered: if (ce.turn > 0 && !ce.over) ce.botMove() }
-    Component.onCompleted: { if (!restore()) deal() }
+    Component.onCompleted: deal()
     property var pending: null
     AppHeader { id: hd; title: root.t("Crazy Eights"); note: ce.wins.join(" · ") + (ce.over && ce.hints > 0 ? " · " + (ce.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ce.hints)) : "") }
     Row { id: bots; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 18
@@ -92,9 +80,9 @@ Item {
             Card { up: false; s: 1.35; visible: ce.stock.length > 0
                    Rectangle { visible: ce.hintDraw; anchors.fill: parent; anchors.margins: -7; radius: 16; color: "transparent"; border.width: 6; border.color: "black" } }
             Caps { anchors.top: parent.bottom; anchors.topMargin: 14; text: root.t("%1 LEFT · TAP TO DRAW", ce.stock.length); color: "#0f5c2a"; font.pixelSize: root.fs(18) }
-            MouseArea { anchors.fill: parent; onClicked: if (ce.turn === 0 && !ce.over && !ce.choosing && !ce.hands[0].some(ce.ok)) { if (!ce.draw(0)) { ce.msg = root.t("You pass"); ce.next(); ce.save() } } } }
+            MouseArea { anchors.fill: parent; onClicked: if (ce.turn === 0 && !ce.over && !ce.choosing && !ce.hands[0].some(ce.ok)) { if (!ce.draw(0)) { ce.msg = root.t("You pass"); ce.next() } } } }
         Card { x: 470; y: 90; visible: ce.topCard !== null; rank: ce.topCard ? ce.topCard.r : 1; suit: ce.topCard ? ce.topCard.s : 0; s: 1.35 }
-        Text { x: 700; y: 150; text: ["♠", "♥", "♦", "♣"][ce.suit]; font.family: "DejaVu Sans"; font.pixelSize: 110; color: ce.suit === 1 || ce.suit === 2 ? root.accent : "black" }
+        Text { x: 700; y: 150; text: ["♠", "♥", "♦", "♣"][ce.suit]; font.family: "Noto Sans"; font.pixelSize: 110; color: ce.suit === 1 || ce.suit === 2 ? root.accent : "black" }
         Serif { x: 29; y: 390; width: 800; height: 96; visible: ce.hintText !== ""; verticalAlignment: Text.AlignVCenter; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
                 text: ce.hintText; font.pixelSize: root.fs(28); color: root.accent }
         Serif { anchors.horizontalCenter: parent.horizontalCenter; anchors.bottom: parent.bottom; anchors.bottomMargin: 30; visible: ce.hintText === ""; text: ce.msg; font.pixelSize: root.fs(40); font.weight: Font.DemiBold }

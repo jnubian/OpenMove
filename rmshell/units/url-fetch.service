@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenMove URL downloader daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/root/rmshell/url-fetch.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

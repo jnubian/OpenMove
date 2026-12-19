@@ -2,7 +2,6 @@ import QtQuick
 import "Cards.js" as C
 import "GolfSolitaire.js" as G
 import "CardHints.js" as HI
-import "Resume.js" as R
 Item {
     id: gf
     property var cols: []                      // 7 columns of cards, last = available
@@ -43,16 +42,8 @@ Item {
     function playable(i) { var c = cols[i]; return !done && wtop !== null && c && c.length > 0 && adj(c[c.length - 1].r, wtop.r) }
     readonly property bool stuck: G.status(cols, stock, waste) === "stuck"
     function snap() { var h = hist.slice(); h.push(JSON.stringify({ c: cols, s: stock, w: waste })); if (h.length > 80) h.shift(); hist = h }
-    function undo() { if (done || !hist.length) return; var h = hist.slice(), o = JSON.parse(h.pop()); hist = h; cols = o.c; stock = o.s; waste = o.w; save() }
-    function save() { sys.writeData("golfsol", JSON.stringify({ best: best, rounds: rounds, bestHole: bestHole, holes: holes,
-        game: { cols: cols, stock: stock, waste: waste, done: done, recorded: recorded, hist: hist, hints: hints } })) }
-    // A hole in progress is picked up again where it was left (a finished hole is followed by a fresh deal, as before).
-    function restoreGame(o) {
-        var g = o && o.game
-        if (!R.check(g, { cols: "array", stock: "array", waste: "array", done: "boolean", recorded: "boolean", hist: "array" }) || g.done || g.cols.length !== 7 || !g.waste.length) return false
-        cols = g.cols; stock = g.stock; waste = g.waste; done = false; recorded = false; hist = g.hist; hints = g.hints || 0
-        return true
-    }
+    function undo() { if (done || !hist.length) return; var h = hist.slice(), o = JSON.parse(h.pop()); hist = h; cols = o.c; stock = o.s; waste = o.w }
+    function save() { sys.writeData("golfsol", JSON.stringify({ best: best, rounds: rounds, bestHole: bestHole, holes: holes })) }
     function deal() {
         hints = 0
         if (roundOver) holes = []
@@ -67,13 +58,13 @@ Item {
         snap()
         var cs = cols.slice(), c = cs[i].slice(), card = c.pop(); cs[i] = c; cols = cs
         waste = waste.concat([card])
-        check(); save()
+        check()
     }
     function draw() {
         if (done || !stock.length) return
         snap()
         var s = stock.slice(), c = s.pop(); stock = s; waste = waste.concat([c])
-        check(); save()
+        check()
     }
     function check() {
         if (rem === 0 || stuck) {
@@ -86,11 +77,10 @@ Item {
     }
     Component.onCompleted: {
         Qt.callLater(function() { if (startPage.indexOf("#hint") >= 0) showHint() })
-        var o = null
-        try { o = JSON.parse(sys.readData("golfsol") || "null")
+        try { var o = JSON.parse(sys.readData("golfsol") || "null")
             if (o) { best = o.best || 0; rounds = o.rounds || 0; bestHole = o.bestHole === undefined ? -1 : o.bestHole; holes = (o.holes || []).slice(0, 9)
                      if (holes.length >= 9) holes = [] } } catch (e) {}
-        if (!restoreGame(o)) deal()
+        deal()
     }
     AppHeader { id: hd; title: root.t("Golf Solitaire"); note: (gf.stuck ? root.t("NO MOVES LEFT") : root.t("HOLE %1/9 · %2", Math.min(gf.holeNo, 9), gf.rem)) + (gf.done ? gf.hintNote : "") }
     Caps { id: cap; anchors.top: hd.bottom; anchors.topMargin: 16; x: 24; width: 810; wrapMode: Text.WordWrap; font.pixelSize: root.fs(20); color: "#777"; text: root.t("BOTTOM CARDS · ONE UP OR DOWN FROM THE WASTE") }
@@ -110,7 +100,7 @@ Item {
     Row { id: piles; anchors.top: board.bottom; anchors.topMargin: 36; anchors.horizontalCenter: parent.horizontalCenter; spacing: 60
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#bbb"; border.width: 3
-                Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
+                Text { anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: gf.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: gf.hm !== null && gf.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
             Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("STOCK %1", gf.stock.length); color: "#777"; font.pixelSize: root.fs(18) }

@@ -9,14 +9,16 @@ QtObject {
     signal loaded
     property int reqId: 0
     function load() {
-        if (net.data === null && net.cacheName) { try { var c = JSON.parse(sys.readData(net.cacheName) || "null"); if (c) { net.data = c; net.status = "cached" } } catch (e) {} }
-        var x = new XMLHttpRequest(), id = ++net.reqId
+        var self = net
+        if (!self) return
+        if (self.data === null && self.cacheName) { try { var c = JSON.parse(sys.readData(self.cacheName) || "null"); if (c) { self.data = c; self.status = "cached" } } catch (e) {} }
+        var x = new XMLHttpRequest(), id = ++self.reqId
         x.onreadystatechange = function() {
-            if (x.readyState !== XMLHttpRequest.DONE || id !== net.reqId) return   // a newer load() replaced this one
+            if (x.readyState !== XMLHttpRequest.DONE || id !== self.reqId) return   // a newer load() replaced this one
             if (x.status === 200) {
-                try { net.data = JSON.parse(x.responseText); net.status = "ok"; if (net.cacheName) sys.writeData(net.cacheName, x.responseText); net.loaded() } catch (e) { net.status = net.data ? "cached" : "error" }
-            } else net.status = net.data ? "cached" : "error"
+                try { self.data = JSON.parse(x.responseText); self.status = "ok"; if (self.cacheName) sys.writeData(self.cacheName, x.responseText); self.loaded() } catch (e) { self.status = self.data ? "cached" : "error" }
+            } else self.status = self.data ? "cached" : "error"
         }
-        x.open("GET", net.url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
+        x.open("GET", self.url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
     }
 }

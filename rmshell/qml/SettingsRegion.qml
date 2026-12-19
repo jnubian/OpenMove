@@ -9,8 +9,6 @@ Item {
     property string msg: ""
     property bool needRestart: false
     property int tab: 0
-    property bool adding: false   // the search adds a weather place instead of changing home
-    readonly property var places: cfg.weather && cfg.weather.places ? cfg.weather.places : []
     property int reqId: 0
     readonly property bool busy: searching || results.length > 0
     readonly property var cfg: sys.config
@@ -21,43 +19,16 @@ Item {
         var q = kb.text.trim()
         if (!q) return
         searching = false; results = []; msg = root.t("Searching…")
-        lookup(q, [], ++st.reqId)
-    }
-    // The geocoder only knows place names: "Kyoto Japan" finds nothing. Then try again without the last
-    // word(s) and keep the places whose country or region starts with them.
-    function lookup(name, rest, id) {
-        var x = new XMLHttpRequest()
+        var x = new XMLHttpRequest(), id = ++st.reqId
         x.onreadystatechange = function() {
             if (x.readyState !== XMLHttpRequest.DONE || id !== st.reqId) return   // cancelled or a newer search
-            var res = []
-            try { res = JSON.parse(x.responseText).results || [] } catch (e) {}
-            if (rest.length) {
-                var want = rest.join(" ").toLowerCase()
-                want = ({ usa: "us", america: "us", uk: "gb", england: "gb", scotland: "gb", wales: "gb" })[want] || want
-                res = res.filter(function(r) {
-                    return [r.country, r.admin1, r.country_code].some(function(v) { return !!v && String(v).toLowerCase().indexOf(want) === 0 })
-                })
-            }
-            var words = name.split(/[\s,]+/).filter(function(w) { return !!w })
-            if (!res.length && x.status === 200 && words.length > 1 && rest.length < 2) {
-                lookup(words.slice(0, -1).join(" "), [words[words.length - 1]].concat(rest), id)
-                return
-            }
-            st.results = res.slice(0, 6)
+            try { st.results = (JSON.parse(x.responseText).results || []).slice(0, 6) } catch (e) { st.results = [] }
             st.msg = st.results.length ? root.t("Tap your city") : x.status === 200 ? root.t("No place found with that name") : root.t("Could not reach the geocoder. Check Wi-Fi.")
         }
-        x.open("GET", "https://geocoding-api.open-meteo.com/v1/search?count=" + (rest.length ? 20 : 6) + "&language=en&format=json&name=" + encodeURIComponent(name))
+        x.open("GET", "https://geocoding-api.open-meteo.com/v1/search?count=6&language=en&format=json&name=" + encodeURIComponent(q))
         x.send()
     }
     function pick(r) {
-        if (adding) {
-            var lat = Math.round(r.latitude * 100) / 100, lon = Math.round(r.longitude * 100) / 100
-            results = []; kb.text = ""; adding = false
-            if (places.some(function(p) { return p.lat === lat && p.lon === lon })) { msg = root.t("%1 is already in the list.", r.name); return }
-            sys.setConfig({ weather: { places: places.concat([{ name: r.name, lat: lat, lon: lon }]) } })
-            msg = root.t("%1 added to the weather.", r.name)
-            return
-        }
         var tzChanged = r.timezone && r.timezone !== cfg.timezone
         // two decimals (about 1 km) is plenty for weather and the sky, and keeps your exact address out of the file
         sys.setConfig({ location: { name: r.name, lat: Math.round(r.latitude * 100) / 100, lon: Math.round(r.longitude * 100) / 100 },
@@ -88,7 +59,7 @@ Item {
         Serif { y: 90; font.pixelSize: root.fs(24); color: "#666"
                 text: st.hasLocation ? st.cfg.location.lat.toFixed(2) + ", " + st.cfg.location.lon.toFixed(2) + "  ·  " + st.cfg.timezone : root.t("Weather, sky and air quality need a location") }
         Btn { anchors.right: parent.right; y: 24; width: 260; label: st.searching ? root.t("Cancel") : root.t("Change"); filled: !st.hasLocation
-              onClicked: { st.adding = false; st.reqId++; st.searching = !st.searching; st.results = []; st.msg = st.searching ? root.t("Type a city, then Send") : "" } }
+              onClicked: { st.reqId++; st.searching = !st.searching; st.results = []; st.msg = st.searching ? root.t("Type a city, then Send") : "" } }
     }
 
     // search results (while searching)
@@ -111,28 +82,6 @@ Item {
     Column {
         visible: !st.busy && st.tab === 0
         y: locBox.y + locBox.height + 6; width: 858; spacing: 22
-        // extra places for the Weather page (home stays the first one)
-        Column {
-            width: 858; spacing: 0
-            Item { width: 858; height: 56
-                Caps { y: 0; text: root.t("WEATHER PLACES"); color: "#777"; font.pixelSize: root.fs(18) }
-                Btn { visible: st.places.length < 5 && st.hasLocation; anchors.right: parent.right; y: -6; width: 200; height: 56; size: 24; label: root.t("Add")
-                      onClicked: { st.adding = true; st.reqId++; st.searching = true; st.results = []; st.msg = root.t("Type a city, then Send") } }
-            }
-            Serif { visible: st.places.length === 0; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(24); color: "#666"
-                    text: root.t("Add more cities to switch between them on the Weather page.") }
-            Repeater {
-                model: st.places
-                Item { width: 858; height: 64
-                    Rectangle { width: 858; height: 1; color: "#ccc" }
-                    Serif { x: 4; anchors.verticalCenter: parent.verticalCenter; width: 560; elide: Text.ElideRight; font.pixelSize: root.fs(32); text: modelData.name }
-                    Serif { anchors.verticalCenter: parent.verticalCenter; x: 470; width: 230; horizontalAlignment: Text.AlignRight; font.pixelSize: root.fs(20); color: "#777"
-                            text: modelData.lat.toFixed(2) + ", " + modelData.lon.toFixed(2) }
-                    Btn { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter; width: 140; height: 52; size: 22; label: root.t("Remove")
-                          onClicked: { var l = st.places.slice(); l.splice(index, 1); st.save({ weather: { places: l } }, root.t("%1 removed.", modelData.name)) } }
-                }
-            }
-        }
         Repeater {
             model: [
                 { label: root.t("PUBLIC HOLIDAYS"), key: "holidays", opts: [["none", root.t("None")], ["uk", "UK"], ["us", "US"], ["nl", "NL"], ["de", "DE"], ["fr", "FR"], ["be", "BE"], ["ca", "CA"], ["au", "AU"], ["ie", "IE"], ["es", "ES"], ["it", "IT"], ["at", "AT"], ["ch", "CH"]] },

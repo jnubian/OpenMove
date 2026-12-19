@@ -42,7 +42,7 @@ Item {
     Component.onCompleted: {
         HW.attach(sys)
         Qt.callLater(updatePenEcho)
-        if (root.sdkSol.length !== 81 && !root.sdkLoad()) {
+        if (root.sdkSol.length !== 81) {
             var lv = ["easy", "medium", "hard"].indexOf(root.setting("games.sudoku.level", "medium"))
             root.sdkLevel = lv >= 0 ? lv : 1
             root.sdkNew()
@@ -64,13 +64,6 @@ Item {
     // ── pen input: write a digit in a cell, scribble to clear ──
     property var penStrokes: []
     property int penCell: -1
-    property var stray: null                        // a stroke that started outside every cell (only its ink matters)
-    function wipeStray() {
-        var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
-        stray.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) })
-        stray = null
-        wipe.clear(x0, y0, x1, y1)
-    }
     function cellAt(x, y) {
         var c = Math.floor((x - 3) / 94), r = Math.floor((y - 3) / 94)
         return c < 0 || r < 0 || c > 8 || r > 8 ? -1 : r * 9 + c
@@ -86,7 +79,8 @@ Item {
         if (cell < 0) return
         var x0 = 1e9, y0 = 1e9, x1 = -1e9, y1 = -1e9
         strokes.forEach(function (st) { st.forEach(function (p) { x0 = Math.min(x0, p.x); y0 = Math.min(y0, p.y); x1 = Math.max(x1, p.x); y1 = Math.max(y1, p.y) }) })
-        wipe.clear(x0, y0, x1, y1)
+        wipe.x = x0 - 8; wipe.y = y0 - 8; wipe.width = x1 - x0 + 16; wipe.height = y1 - y0 + 16
+        wipe.visible = true; wipe.opacity = wipe.opacity === 1 ? 0.99 : 1   // a change in that area makes the scene graph redraw it
         var ox = 3 + (cell % 9) * 94, oy = 3 + Math.floor(cell / 9) * 94
         var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - ox, y: p.y - oy } }) })
         var r = Pen.classify(rel, 94, penOpts(cell))
@@ -168,7 +162,10 @@ Item {
                 }
             }
         }
-        InkWipe { id: wipe }                           // after a digit: repaint where the ink was (the pen draws it straight to the panel)
+        Rectangle {                                    // after a digit: repaint where the ink was (the pen draws it straight to the panel)
+            id: wipe
+            color: "#01ffffff"; visible: false
+        }
         MouseArea {                                    // the pen arrives as a real mouse; a finger is a touch-synthesised one and falls through to the cells
             anchors.fill: parent
             enabled: root.setting("games.sudoku.pen", true) !== false && root.setting("games.pen", true) !== false
@@ -176,21 +173,20 @@ Item {
             onPressed: (m) => {
                 if (m.source !== Qt.MouseEventNotSynthesized) { m.accepted = false; return }
                 var c = sp.cellAt(m.x, m.y)
+                if (c < 0) { m.accepted = false; return }
                 settle.stop()
                 if (sp.penCell >= 0 && c !== sp.penCell && !sp.nearCell(sp.penCell, m.x, m.y)) sp.finishPen()
                 else if (sp.penCell >= 0) c = sp.penCell      // an X stroke that overshoots the cell still belongs to it
-                if (c < 0) { sp.stray = [{ x: m.x, y: m.y }]; return }   // the board's edge: no input, but its ink is cleared
                 sp.penCell = c
                 var a = sp.penStrokes.slice(); a.push([{ x: m.x, y: m.y }]); sp.penStrokes = a
             }
             onPositionChanged: (m) => {
-                if (sp.stray) { sp.stray.push({ x: m.x, y: m.y }); return }
                 var a = sp.penStrokes
                 if (!a.length) return
                 a[a.length - 1].push({ x: m.x, y: m.y })
             }
-            onReleased: { if (sp.stray) sp.wipeStray(); else sp.liftPen() }
-            onCanceled: { if (sp.stray) { sp.wipeStray(); return } settle.interval = Pen.SETTLE_MS; settle.restart() }
+            onReleased: sp.liftPen()
+            onCanceled: { settle.interval = Pen.SETTLE_MS; settle.restart() }
         }
         Repeater {                                     // the 3×3 box lines
             model: 4

@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenMove EPUB fetcher daemon (stock library listing and extraction)
+After=network.target
+
+[Service]
+ExecStart=/home/root/rmshell/epub-fetch.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

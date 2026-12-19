@@ -51,7 +51,7 @@ Item {
                 if (wh.pendingHint) Qt.callLater(wh.hint)
             })
         }
-        x.open("GET", root.wordsFile(""))
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
         x.send()
     }
     property bool pendingHint: false
@@ -84,7 +84,6 @@ Item {
     Timer { id: hintT; interval: 8000; onTriggered: { wh.hintStart = ""; if (wh.cur === "") wh.msg = "" } }
     function type(c) { if (cur.length < 20) { cur += c; msg = ""; clearHint() } }
     function back() { cur = cur.slice(0, -1); clearHint() }
-    function clearEntry() { cur = ""; msg = ""; clearHint() }
     function shuffle() { var a = outer.slice(); for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t } outer = a; clearHint(); save() }
     function enter() {
         var w = cur; cur = ""; clearHint()
@@ -110,7 +109,7 @@ Item {
         Row { anchors.right: parent.right; anchors.rightMargin: 8; anchors.verticalCenter: parent.verticalCenter; spacing: 6
             Repeater { model: 8
                 Rectangle { width: 34; height: 34; radius: 17; color: index <= wh.rk ? (index === 7 ? root.green : "black") : "white"; border.width: 3; border.color: "black"
-                    Text { anchors.centerIn: parent; visible: index === 7; text: "★"; font.family: "DejaVu Sans"; font.pixelSize: 24; color: index <= wh.rk ? "white" : "black" } } } }
+                    Text { anchors.centerIn: parent; visible: index === 7; text: "★"; font.family: "Noto Sans"; font.pixelSize: 24; color: index <= wh.rk ? "white" : "black" } } } }
         Caps { anchors.horizontalCenter: parent.horizontalCenter; anchors.verticalCenter: parent.verticalCenter; anchors.horizontalCenterOffset: -50; text: root.t("%1 PTS", wh.score); color: "#777" }
     }
     Rectangle { id: entry; anchors.top: rankBox.bottom; width: 858; height: 96; color: "transparent"
@@ -144,10 +143,9 @@ Item {
             } }
     }
     Row { id: acts; anchors.top: hive.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; spacing: 14
-        Btn { width: 180; label: root.t("Delete"); onClicked: wh.back() }
-        Btn { width: 150; label: root.t("Clear"); dim: wh.cur === ""; onClicked: wh.clearEntry() }
-        Btn { width: 150; label: "↻"; size: 44; onClicked: wh.shuffle() }
-        Btn { width: 180; label: root.t("Enter"); filled: wh.cur.length > 0; onClicked: wh.enter() } }
+        Btn { width: 200; label: root.t("Delete"); onClicked: wh.back() }
+        Btn { width: 200; label: "↻"; size: 44; onClicked: wh.shuffle() }
+        Btn { width: 200; label: root.t("Enter"); filled: wh.cur.length > 0; onClicked: wh.enter() } }
 
     Item { id: listBox; anchors.top: acts.bottom; anchors.topMargin: 14; anchors.bottom: foot.top; anchors.bottomMargin: 6; width: 858; clip: true
         Flow { x: 8; width: 842; spacing: 22

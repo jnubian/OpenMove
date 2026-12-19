@@ -25,10 +25,6 @@
 // t: "Lined paper, handwriting, tape and doodles"
 // t: "Tiles"
 // t: "Big flat colour tiles with live info"
-// t: "Space"
-// t: "A night sky: stars, ringed planets and moons"
-// t: "Plants"
-// t: "A greenhouse: leaves and terracotta pots"
 var THEMES = [
     { id: "newspaper",  name: "Newspaper",  blurb: "The standard look: black masthead, headlines, numbered index" },
     { id: "desktop95",  name: "Desktop 95", blurb: "Grey bevels, a teal desktop and a taskbar, like a 1995 PC",   home: "Home.qml", apps: "Apps.qml" },
@@ -40,8 +36,6 @@ var THEMES = [
     { id: "onebit",     name: "One-Bit",    blurb: "Pure black and white, dithered, 1984 computer style",         home: "Home.qml", apps: "Apps.qml" },
     { id: "bauhaus",    name: "Bauhaus",    blurb: "Primary colours, big type and a strict grid",                 home: "Home.qml", apps: "Apps.qml" },
     { id: "fieldnotes", name: "Field Notes", blurb: "Lined paper, handwriting, tape and doodles",                 home: "Home.qml", apps: "Apps.qml" },
-    { id: "space",      name: "Space",      blurb: "A night sky: stars, ringed planets and moons", home: "Home.qml", apps: "Apps.qml" },
-    { id: "plants",     name: "Plants",     blurb: "A greenhouse: leaves and terracotta pots", home: "Home.qml", apps: "Apps.qml" },
     { id: "tiles",      name: "Tiles",      blurb: "Big flat colour tiles with live info",                        home: "Home.qml", apps: "Apps.qml" }
 ]
 function byId(id) { for (var i = 0; i < THEMES.length; i++) if (THEMES[i].id === id) return THEMES[i]; return null }

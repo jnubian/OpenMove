@@ -51,19 +51,4 @@ function dropNotes(notes, i, v) {
     return a
 }
 
-// Every empty cell gets all the digits that still fit its row, column and box.
-function candidates(val) {
-    var out = []
-    for (var i = 0; i < 81; i++) {
-        if (val[i]) { out.push(0); continue }
-        var r = Math.floor(i / 9), c = i % 9, br = r - r % 3, bc = c - c % 3, used = 0
-        for (var k = 0; k < 9; k++) {
-            used |= 1 << val[r * 9 + k]; used |= 1 << val[k * 9 + c]
-            used |= 1 << val[(br + Math.floor(k / 3)) * 9 + bc + k % 3]
-        }
-        out.push(~used & 0x3fe)
-    }
-    return out
-}
-
-if (typeof module !== "undefined") module.exports = { shuffled: shuffled, count: count, generate: generate, solved: solved, dropNotes: dropNotes, candidates: candidates }
+if (typeof module !== "undefined") module.exports = { shuffled: shuffled, count: count, generate: generate, solved: solved, dropNotes: dropNotes }

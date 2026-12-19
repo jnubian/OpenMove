@@ -19,20 +19,14 @@ Item {
     readonly property string marked: T.markup(target, typed)
     readonly property int bestNow: bests[mode] || 0
 
-    property var wordPool: null               // everyday words of the language (3-8 letters), read when the page opens
-    function loadPool() {
-        root.loadWords("common", function(txt) { tt.wordPool = T.wordLists(txt, root.wordLang + "-common").pool; if (tt.mode === "words") tt.fresh() })
-    }
     function save() { sys.writeData("typingtrainer", JSON.stringify({ bests: bests, runs: runs })) }
     function fresh() {
         if (mode === "passage") {
-            var P = root.wordLang === "fr" ? T.PASSAGES_FR : T.PASSAGES
-            var i = Math.floor(Math.random() * P.length)
-            if (P.length > 1 && i === pIdx) i = (i + 1) % P.length
-            pIdx = i; target = P[i]
+            var i = Math.floor(Math.random() * T.PASSAGES.length)
+            if (T.PASSAGES.length > 1 && i === pIdx) i = (i + 1) % T.PASSAGES.length
+            pIdx = i; target = T.PASSAGES[i]
         } else {
-            if (!wordPool) { target = ""; return }
-            target = T.wordTarget(wordPool, 12, Math.random)
+            target = T.wordTarget(T.wordLists(sys.readData("words")).pool, 12, Math.random)
         }
         typed = ""; started = false; finished = false; keys = 0; errs = 0; newBest = false
         kb.text = ""
@@ -45,7 +39,7 @@ Item {
             if (!started) { started = true; t0 = Date.now() }
             for (var i = typed.length; i < t.length; i++) {
                 keys++
-                if (!T.same(t[i], target[i])) errs++
+                if (t[i].toLowerCase() !== target[i].toLowerCase()) errs++
             }
         }
         typed = t
@@ -63,7 +57,7 @@ Item {
     }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("typingtrainer") || "null"); if (o) { bests = o.bests || bests; runs = o.runs || 0 } } catch (e) {}
-        fresh(); loadPool()
+        fresh()
     }
 
     AppHeader { id: hd; title: root.t("Typing"); note: root.t("BEST %1 WPM · %2 RUNS", tt.bestNow, tt.runs) }

@@ -1,6 +1,5 @@
 import QtQuick
 import "KnightsTour.js" as K
-import "GameSave.js" as GS
 Item {
     id: kt
     property int n: 5
@@ -18,30 +17,15 @@ Item {
     readonly property int current: path.length ? path[path.length - 1] : -1
 
     function save() { sys.writeData("knightstour", JSON.stringify({ n: n, tours: tours, bestHints: bestHints })) }
-    // the tour in progress (squares visited so far), saved after every jump; "" once complete
-    function saveGame() {
-        sys.writeData("knightstour_game", complete || !path.length ? "" : JSON.stringify({ n: n, path: path, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("knightstour_game"), function(o) { if (!GS.isInt(o.n, 5, 8) || !GS.isArr(o.path) || !o.path.length || o.path.length >= o.n * o.n) return false
-            for (var i = 0; i < o.path.length; i++) if (!GS.isInt(o.path[i], 0, o.n * o.n - 1) || o.path.indexOf(o.path[i]) !== i) return false
-            return true })
-        if (!o) return false
-        n = o.n; path = o.path; hints = o.hints || 0; hintCell = -1
-        msg = legal.length === 0 ? root.t("No moves left. Undo or start again.") : root.t("%1 squares left", n * n - path.length)
-        return true
-    }
     function reset() {
         path = []; hintCell = -1; hints = 0
         msg = root.t("Tap any square to start the tour")
-        saveGame()
     }
     function setSize(v) { n = v; reset() }
     function tap(i) {
         if (complete) return
         if (path.length === 0) {
             path = [i]; msg = root.t("Now jump with knight moves to unvisited squares")
-            saveGame()
             return
         }
         if (path.indexOf(i) >= 0) { msg = root.t("That square is already visited"); return }
@@ -61,21 +45,19 @@ Item {
         } else {
             msg = root.t("%1 squares left", n * n - path.length)
         }
-        saveGame()
     }
     function undo() {
         if (path.length === 0) return
         path = path.slice(0, path.length - 1)
         hintCell = -1
         msg = path.length ? root.t("Undone") : root.t("Tap any square to start the tour")
-        saveGame()
     }
     function giveHint() {
         if (complete) return
         if (path.length === 0) { msg = root.t("Start the tour first. Any square will do"); return }
         var h = K.hintInfo(n, path, 20000)
         if (!h) { msg = root.t("No moves left. Undo or start again."); return }
-        hintCell = h.cell; hints++; hintTimer.restart(); saveGame()
+        hintCell = h.cell; hints++; hintTimer.restart()
         msg = h.tour ? root.t("Jump to the ringed square: the tour can still finish") : root.t("Jump to the ringed square: it has the fewest onward moves")
     }
 
@@ -88,7 +70,6 @@ Item {
             if (d.bestHints && d.bestHints.length === 4) bestHints = d.bestHints
             if (d.n >= 5 && d.n <= 8) n = d.n
         } catch (e) {}
-        restoreGame()
     }
 
     AppHeader { id: hd; title: root.t("Knight's Tour"); note: kt.stuck ? root.t("NO MOVES LEFT") : root.t("TOURS %1", kt.tours[kt.n - 5]) + " · " + kt.n + "×" + kt.n + (kt.complete && kt.hints > 0 ? " · " + (kt.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", kt.hints)) : "") }

@@ -1,6 +1,5 @@
 import QtQuick
 import "LightsOut.js" as G
-import "GameSave.js" as GS
 Item {
     id: lo
     property int level: 1
@@ -15,24 +14,14 @@ Item {
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property bool solved: b.length === 25 && G.solved(b)
     function save() { sys.writeData("lightsout", JSON.stringify({ level: level, reached: reached })) }
-    // the board in progress, saved after every press; "" once cleared
-    function saveGame() {
-        sys.writeData("lightsout_game", solved || b.length !== 25 ? "" : JSON.stringify({ level: level, b: b, start: start, par: par, moves: moves, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("lightsout_game"), function(o) { return o.level === level && GS.isArr(o.b, 25) && GS.isArr(o.start, 25) && o.b.some(function(v) { return v }) })
-        if (!o) return false
-        b = o.b; start = o.start; par = o.par || 3; moves = o.moves || 0; hints = o.hints || 0; clearHint()
-        return true
-    }
     function clearHint() { hintCell = -1; hintText = "" }
-    function newPuzzle() { clearHint(); hints = 0; var p = G.generate(level); b = p.b; start = p.b; par = p.par; moves = 0; saveGame() }
-    function restart() { clearHint(); b = start; moves = 0; saveGame() }
+    function newPuzzle() { clearHint(); hints = 0; var p = G.generate(level); b = p.b; start = p.b; par = p.par; moves = 0 }
+    function restart() { clearHint(); b = start; moves = 0 }
     function giveHint() {
         if (solved) return
         var h = G.hint(b)
         if (!h) { hintCell = -1; hintText = root.t("No hint: this board cannot be cleared"); return }
-        if (hintCell < 0) hints++; hintCell = h.cell; hintTimer.restart(); saveGame()
+        if (hintCell < 0) hints++; hintCell = h.cell; hintTimer.restart()
         hintText = h.left === 1 ? root.t("Press the ringed light (1 press clear the board)") : root.t("Press the ringed light (%1 presses clear the board)", h.left)
     }
     function setLevel(l) { level = l; save(); newPuzzle() }
@@ -41,13 +30,12 @@ Item {
         clearHint()
         b = G.press(b, i); moves++
         if (solved && level >= reached) { reached = level + 1; save() }
-        saveGame()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: lo.clearHint() }
     Component.onCompleted: {
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint)
         try { var o = JSON.parse(sys.readData("lightsout") || "{}"); level = o.level || 1; reached = Math.max(o.reached || 1, level) } catch (e) {}
-        if (!restoreGame()) newPuzzle()
+        newPuzzle()
     }
     AppHeader { id: hd; title: root.t("Lights Out"); note: root.t("LEVEL %1 · %2 MOVES · PAR %3", lo.level, lo.moves, lo.par) + (lo.solved && lo.hints > 0 ? " · " + (lo.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", lo.hints)) : "") }
     Rectangle {

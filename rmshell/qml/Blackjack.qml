@@ -1,7 +1,6 @@
 import QtQuick
 import "Cards.js" as C
 import "HintsCards.js" as HC
-import "Resume.js" as R
 Item {
     id: bj
     Bank { id: bank }
@@ -44,20 +43,6 @@ Item {
     }
     Timer { id: hintT; interval: 8000; onTriggered: bj.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (bj.phase === 0) bj.deal(); bj.showHint() } }
-    // The hand in progress (the bet is already off the chips) is kept after every action and picked up again when the page opens;
-    // a finished hand starts fresh, the shoe, bet and win counts stay.
-    function save() { sys.writeData("blackjack", JSON.stringify({ shoe: shoe, player: player, dealer: dealer, bet: bet, stake: stake, phase: phase, msg: msg, wins: wins, losses: losses, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("blackjack"))
-        if (!R.check(o, { shoe: "array", player: "array", dealer: "array", bet: "number", stake: "number", phase: "number" })) return false
-        if (o.shoe.length) shoe = o.shoe
-        if ([10, 25, 50, 100, 250].indexOf(o.bet) >= 0) bet = o.bet
-        wins = o.wins || 0; losses = o.losses || 0
-        if (o.phase !== 1 || o.player.length < 2 || o.dealer.length < 2) return true
-        player = o.player; dealer = o.dealer; stake = o.stake; phase = 1; msg = ""; hints = o.hints || 0
-        return true
-    }
-    Component.onCompleted: restore()
     function draw() { if (shoe.length < 60) shoe = C.deck(6); var s = shoe.slice(); var c = s.pop(); shoe = s; return c }
     function total(h) { var t = 0, aces = 0; for (var i = 0; i < h.length; i++) { var v = Math.min(10, h[i].r); if (h[i].r === 1) { aces++; v = 11 } t += v }
                         while (t > 21 && aces) { t -= 10; aces-- } return t }
@@ -68,9 +53,8 @@ Item {
         stake = bet; bank.add(-bet)
         player = [draw(), draw()]; dealer = [draw(), draw()]; phase = 1; msg = ""
         if (total(player) === 21 || total(dealer) === 21) finish()
-        save()
     }
-    function hit() { clearHint(); var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand(); save() }
+    function hit() { clearHint(); var p = player.slice(); p.push(draw()); player = p; if (total(p) > 21) finish(); else if (total(p) === 21) stand() }
     function stand() { clearHint(); finish() }
     function doubleDown() { if (bank.chips < stake || player.length !== 2) return; clearHint(); bank.add(-stake); stake *= 2; var p = player.slice(); p.push(draw()); player = p; finish() }
     function finish() {
@@ -89,7 +73,6 @@ Item {
         else { pay = stake; msg = "Push" }
         if (pay) bank.add(pay)
         phase = 2
-        save()
     }
     AppHeader { id: hd; title: root.t("Blackjack"); note: root.t("%1 CHIPS", bank.chips) + (bj.hints > 0 ? " · " + (bj.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", bj.hints)) : "") }
     Rectangle {
@@ -109,7 +92,7 @@ Item {
         id: betRow; anchors.top: table.bottom; anchors.topMargin: 24; spacing: 12; visible: bj.phase !== 1
         Caps { width: 100; anchors.verticalCenter: parent.verticalCenter; text: root.t("BET") }
         Repeater { model: [10, 25, 50, 100, 250]
-            Btn { width: 136; height: 84; size: 28; label: modelData; filled: bj.bet === modelData; dim: bank.chips < modelData; onClicked: { bj.bet = modelData; bj.save() } } }
+            Btn { width: 136; height: 84; size: 28; label: modelData; filled: bj.bet === modelData; dim: bank.chips < modelData; onClicked: bj.bet = modelData } }
     }
     Row {
         anchors.top: betRow.bottom; anchors.topMargin: 18; spacing: 18

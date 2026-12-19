@@ -68,7 +68,7 @@ Item {
                 pn.dictReady = true
             }
         }
-        x.open("GET", root.wordsFile(""))
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
         x.send()
     }
 
@@ -238,7 +238,6 @@ Item {
     // ---- Tessera (words) -------------------------------------------------------------------------
 
     function startWords(ids) {
-        T.setLanguage(root.wordLang)
         var g = T.create(ids, Math.random)
         refs.words = g
         ids.forEach(function (id) { toPlayer(id, { k: "rack", rack: g.rack[id].slice() }) })

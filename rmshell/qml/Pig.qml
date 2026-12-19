@@ -1,7 +1,6 @@
 import QtQuick
 import "PigLib.js" as PG
 import "HintsDice.js" as HD
-import "Resume.js" as R
 Item {
     id: pg
     property int mode: 1               // 1 = one die, 2 = two dice
@@ -55,17 +54,7 @@ Item {
     // t: "Hold at %1: a roll could lose all %1 to gain about %2 on average. Rook is close to 100, so take a little more risk."
     // t: "Roll: %1 is under %2, where the average gain of a roll is still bigger than the chance of losing the total."
     // t: "Roll: %1 is under %2, where the average gain of a roll is still bigger than the chance of losing the total. Rook is close to 100, so take a little more risk."
-    function save() { sys.writeData("pig", JSON.stringify({ wins: wins, losses: losses, fastest: fastest, mode: mode,
-        game: { me: me, bot: bot, turn: turn, owner: owner, vals: vals, turns: turns, over: over, msg: msg, hints: hints } })) }
-    // A game in progress is picked up again where it was left (a finished game starts fresh, as before).
-    function restoreGame(o) {
-        var g = o && o.game
-        if (!R.check(g, { me: "number", bot: "number", turn: "number", owner: "number", vals: "array", turns: "number", over: "boolean", msg: "string" }) || g.over) return false
-        bt.stop(); clearHint()
-        me = g.me; bot = g.bot; turn = g.turn; owner = g.owner; vals = g.vals; turns = g.turns; over = false; msg = g.msg; hints = g.hints || 0
-        if (owner === 1) bt.restart()
-        return true
-    }
+    function save() { sys.writeData("pig", JSON.stringify({ wins: wins, losses: losses, fastest: fastest, mode: mode })) }
     function endTurn() {
         clearHint()
         turns++; owner = 1 - owner; turn = 0
@@ -77,8 +66,7 @@ Item {
         if (bot >= goal) { over = true; losses++; msg = "Rook reached 100 first"; save(); return true }
         return false
     }
-    function roll() { rollIn(); save() }
-    function rollIn() {
+    function roll() {
         if (owner !== 0 || over) return
         clearHint()
         vals = PG.rollDice(mode)
@@ -87,15 +75,13 @@ Item {
         else if (j.kind === "turn") { msg = "Rolled " + shown + ". Turn lost"; endTurn() }
         else { me = 0; msg = "Pig out! Your whole score is lost"; endTurn() }
     }
-    function hold() { holdIn(); save() }
-    function holdIn() {
+    function hold() {
         if (owner !== 0 || over || turn === 0) return
         clearHint()
         me += turn; msg = "You bank " + turn
         if (!checkWin()) endTurn()
     }
-    function botStep() { botStepIn(); save() }
-    function botStepIn() {
+    function botStep() {
         if (owner !== 1 || over) return
         vals = PG.rollDice(mode)
         var j = PG.judge(vals), shown = vals.join(" + ")
@@ -108,13 +94,11 @@ Item {
         } else if (j.kind === "turn") { msg = "Rook rolled " + shown + " and loses the turn"; endTurn() }
         else { bot = 0; msg = "Rook rolled a pig out and loses everything"; endTurn() }
     }
-    function newGame() { hints = 0; clearHint(); me = 0; bot = 0; turn = 0; owner = 0; vals = []; turns = 0; over = false; msg = "Roll to build your turn total"; save() }
+    function newGame() { hints = 0; clearHint(); me = 0; bot = 0; turn = 0; owner = 0; vals = []; turns = 0; over = false; msg = "Roll to build your turn total" }
     function setMode(m) { if (me || bot || turn || turns) { msg = "Finish the game to change dice"; return } mode = m; save() }
 
     Component.onCompleted: {
-        var o = {}
-        try { o = JSON.parse(sys.readData("pig") || "{}"); wins = o.wins || 0; losses = o.losses || 0; fastest = o.fastest || 0; mode = o.mode || 1 } catch (e) {}
-        restoreGame(o)
+        try { var o = JSON.parse(sys.readData("pig") || "{}"); wins = o.wins || 0; losses = o.losses || 0; fastest = o.fastest || 0; mode = o.mode || 1 } catch (e) {}
     }
     Timer { id: bt; interval: 1000; repeat: false; onTriggered: pg.botStep() }
 

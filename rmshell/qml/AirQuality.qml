@@ -26,20 +26,9 @@ Item {
         return m
     }
 
-    // places: home first, then the extras from config "weather.places" (Settings > Location & region), the same list as the Weather page
-    readonly property var cfg: sys.config
-    readonly property var places: {
-        var l = cfg.location, h = [{ name: l && l.name ? l.name : root.t("Home"), lat: l ? l.lat : 0, lon: l ? l.lon : 0 }]
-        return h.concat(cfg.weather && cfg.weather.places ? cfg.weather.places : [])
-    }
-    property int sel: 0
-    readonly property var loc: places[Math.min(sel, places.length - 1)]
-    readonly property bool hasLoc: !(loc.lat === 0 && loc.lon === 0)
-    readonly property bool addable: places.length < 6 && cfg.location && (cfg.location.lat !== 0 || cfg.location.lon !== 0)
-    // one saved forecast per place 
-    Net { id: feed; url: AQ.url(aq.loc.lat, aq.loc.lon); cacheName: aq.sel === 0 ? "air_quality" : AQ.cacheName(aq.loc.lat, aq.loc.lon) }
-    function pick(i) { sel = i; feed.data = null; feed.status = "loading"; if (hasLoc) feed.load() }
-    onPlacesChanged: if (sel >= places.length) pick(0)
+    readonly property var loc: sys.config.location || ({})
+    Net { id: feed; url: AQ.url(aq.loc.lat, aq.loc.lon); cacheName: "air_quality" }
+    readonly property bool hasLoc: !!sys.config.location && !(sys.config.location.lat === 0 && sys.config.location.lon === 0)
     Component.onCompleted: if (hasLoc) feed.load()
     onMiChanged: chart.requestPaint()
     onValsChanged: chart.requestPaint()
@@ -47,20 +36,9 @@ Item {
     AppHeader { id: hd; title: root.t("Air Quality"); note: (feed.status === "cached" ? root.t("OFFLINE · ") : "") + (aq.loc.name || root.t("SET LOCATION IN SETTINGS")).toUpperCase() }
     Serif { visible: !aq.hasLoc; x: 0; y: 300; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.t("Set your location in Settings"); font.pixelSize: root.fs(40) }
 
-    // place switcher, as on the Weather page
-    Flow {
-        id: tabs
-        anchors.top: hd.bottom; anchors.topMargin: aq.places.length > 1 || aq.addable ? 6 : 0; width: 858; spacing: 10
-        Repeater {
-            model: aq.places.length > 1 ? aq.places : []
-            Btn { width: (858 - 20) / 3; height: 68; size: 26; label: modelData.name; filled: aq.sel === index; onClicked: aq.pick(index) }
-        }
-        Btn { visible: aq.addable; width: aq.places.length > 1 ? (858 - 20) / 3 : 200; height: 68; size: 26; label: aq.places.length > 1 ? "+" : root.t("+ Place"); onClicked: root.go("app:Settings#Region") }
-    }
-
     Row {
         id: mrow
-        anchors.top: tabs.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
+        anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
         Repeater {
             model: AQ.METRICS.length
             Btn { width: 156; height: 74; size: 26; label: root.t(AQ.METRICS[index].label); filled: aq.mi === index

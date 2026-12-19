@@ -20,9 +20,9 @@ Column {
     }
 
     // ── Panels ──────────────────────────────────────────────────────────────
-    PagedRows {
+    Column {
         visible: sh.tab === "panels"
-        height: sh.height - y
+        width: 858; spacing: 22
         SetChoice { label: root.t("TOP PANEL"); path: "home.top"; dflt: "headlines"
                     options: [["headlines", root.t("Headlines")], ["forecast", root.t("Forecast")], ["models", root.t("AI models")], ["notebooks", root.t("Notebooks")], ["none", root.t("None")]] }
         SetChoice { label: root.t("HEADLINES SHOWN"); path: "home.headlineCount"; dflt: 4
@@ -31,25 +31,20 @@ Column {
         SetChoice { label: root.t("BOTTOM PANEL"); path: "home.bottom"; dflt: "today"
                     options: [["today", root.t("Today")], ["notebooks", root.t("Notebooks")]].concat(root.setting("nl112", false) ? [["nearby112", root.t("112 Nearby")]] : []).concat([["none", root.t("None")]]) }
         Caps { text: root.t("TODAY PANEL SHOWS"); color: "#777"; font.pixelSize: root.fs(18) }
-        SetToggle { label: root.t("HEADING AND DATE"); path: "home.todayHeader"; dflt: true
-                    note: root.t("The Today heading with the date. Off leaves more room for the quote.") }
         SetToggle { label: root.t("NEXT HOLIDAY"); path: "home.todayHoliday"; dflt: true }
         SetToggle { label: root.t("SHOPPING LIST"); path: "home.todayShopping"; dflt: true }
-        SetToggle { label: root.t("REMINDERS"); path: "home.todayReminders"; dflt: true }
         SetToggle { label: root.t("HABITS"); path: "home.todayHabits"; dflt: true }
+        SetToggle { label: root.t("CALENDAR"); path: "home.todayCalendar"; dflt: true }
         SetToggle { label: root.t("QUOTE OF THE DAY"); path: "home.todayQuote"; dflt: true }
-        SetChoice { label: root.t("QUOTES FROM"); path: "home.quoteSource"; dflt: "both"
-                    options: [["both", root.t("Both")], ["builtin", root.t("Built-in")], ["mine", root.t("Mine")]]
-                    note: root.t("Your own quotes are added on the phone page (Settings › Phone page).") }
         SetToggle { label: root.t("FRONT LIGHT STRIP"); path: "home.showLight"; dflt: true
                     note: root.t("The row of ten segments under the masthead.") }
         SetToggle { label: root.t("TILE NUMBERS AND ARROWS"); path: "home.tileNumbers"; dflt: true }
     }
 
     // ── Masthead ────────────────────────────────────────────────────────────
-    PagedRows {
+    Column {
         visible: sh.tab === "mast"
-        height: sh.height - y
+        width: 858; spacing: 22
         SetChoice { label: root.t("CLOCK STYLE"); path: "home.clockStyle"; dflt: "big"
                     options: [["big", root.t("Big clock")], ["compact", root.t("Compact")]]
                     note: root.t("Compact makes the black masthead shorter, so more fits below it.") }
@@ -77,11 +72,6 @@ Column {
         readonly property var items: pool(ptab)
         readonly property int pages: Math.max(1, Math.ceil(items.length / perPage))
         function pool(t) {
-            if (t === root.appTabs.length) {      // Notes: the list, then each note by its title
-                var nl = [["Notes list", "notes"]], ns = notes.list()
-                for (var k = 0; k < ns.length; k++) nl.push([ns[k].title || root.t("Untitled"), "note:" + ns[k].id])
-                return nl
-            }
             var out = t === 0 ? [["All apps", "apps"]] : [], secs = root.appTabs[t][1]
             for (var i = 0; i < secs.length; i++) for (var j = 0; j < secs[i][1].length; j++) out.push(secs[i][1][j])
             return out
@@ -108,8 +98,8 @@ Column {
         Row {
             spacing: 6
             Repeater {
-                model: root.appTabs.concat([["Notes"]])
-                Btn { width: (858 - 6 * 6) / 7; height: 76; size: 22; label: root.t(modelData[0]); filled: fav.ptab === index
+                model: root.appTabs
+                Btn { width: (858 - 5 * 6) / 6; height: 76; size: 22; label: root.t(modelData[0]); filled: fav.ptab === index
                       onClicked: { root.touch(); fav.ptab = index; fav.ppage = 0 } }
             }
         }

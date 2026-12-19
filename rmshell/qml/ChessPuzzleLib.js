@@ -76,20 +76,6 @@ function playRest(Ch, pz, step, st) {
     return { st: st, last: last }
 }
 
-// Rebuild a puzzle in progress: the start position with the solution moves 1 .. step-1 played
-// (the player's moves and the opponent's answers). Returns { st, last } or null when a move does not fit.
-function replayTo(Ch, pz, step) {
-    var st = startState(Ch, pz), last = null
-    if (!st) return null
-    for (var i = 1; i < step && i < pz.moves.length; i++) {
-        var n = applyUci(Ch, st, pz.moves[i])
-        if (!n) return null
-        st = n; last = parseUci(pz.moves[i])
-    }
-    if (!last) { var o = parseUci(pz.moves[0]); last = { f: o.f, t: o.t } }
-    return { st: st, last: last }
-}
-
 // Simple Elo for the player's puzzle rating. Returns the new rating (never below 400).
 function newRating(rating, puzzleRating, win) {
     var e = 1 / (1 + Math.pow(10, (puzzleRating - rating) / 400))
@@ -156,6 +142,6 @@ function remember(seen, idx) {
 if (typeof module !== "undefined") module.exports = {
     sq: sq, sqIndex: sqIndex, parseUci: parseUci, uciOf: uciOf, themeLabel: themeLabel, hasTheme: hasTheme,
     parseFen: parseFen, unpack: unpack, applyUci: applyUci, startState: startState, isExpected: isExpected,
-    playRest: playRest, replayTo: replayTo, newRating: newRating, hashKey: hashKey, dailyIndex: dailyIndex, pickRated: pickRated,
+    playRest: playRest, newRating: newRating, hashKey: hashKey, dailyIndex: dailyIndex, pickRated: pickRated,
     pickTheme: pickTheme, themeList: themeList, remember: remember, START_RATING: START_RATING
 }

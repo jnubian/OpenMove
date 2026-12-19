@@ -65,7 +65,7 @@ Item {
                 color: !dark ? "#f2e6cf" : onPath ? "#c9a640" : "#9c7650"
                 Rectangle { visible: parent.p !== ""; anchors.centerIn: parent; width: 68; height: 68; radius: 34
                             color: parent.p.toLowerCase() === "w" ? "white" : "black"; border.width: dr.sel === index ? 6 : 3; border.color: dr.sel === index ? root.accent : "black"
-                    Text { anchors.centerIn: parent; visible: parent.parent.p === "W" || parent.parent.p === "B"; text: "♛"; font.family: "DejaVu Sans"; font.pixelSize: 40
+                    Text { anchors.centerIn: parent; visible: parent.parent.p === "W" || parent.parent.p === "B"; text: "♛"; font.family: "Noto Sans"; font.pixelSize: 40
                            color: parent.parent.p === "W" ? root.amber : "#f2c200" } }
                 Rectangle { visible: parent.target; anchors.centerIn: parent; width: 26; height: 26; radius: 13; color: root.accent }
                 Rectangle { visible: dr.hintMv !== null && dr.hintMv.path.indexOf(index) >= 0; anchors.fill: parent; anchors.margins: 3; color: "transparent"; border.width: 7; border.color: dr.hintMv !== null && dr.hintMv.path[0] === index ? "black" : root.accent }

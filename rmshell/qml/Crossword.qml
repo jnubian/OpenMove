@@ -2,7 +2,6 @@ import QtQuick
 import Rmshell 1.0
 import "Crossword.js" as CW
 import "CrosswordBank.js" as CB
-import "CrosswordBankFr.js" as CBF
 // Crossword: American-style grids (Mini 5×5, Medium 9×9, Large 13×13), one per day per size, plus new puzzles
 // and .puz files copied to <home>/crosswords/. Logic is in Crossword.js; the grids come from CrosswordBank.js.
 Item {
@@ -46,16 +45,7 @@ Item {
     readonly property string minText: root.t("%1 MIN", Math.floor(elapsed / 60))
     readonly property string timeText: Math.floor(elapsed / 60) + ":" + (elapsed % 60 < 10 ? "0" : "") + (elapsed % 60)
 
-    // French grids (clues from the Wiktionnaire) when the word games are in French, else the English ones
-    readonly property bool french: root.wordLang === "fr"
-    property string bankLang: ""
-    function bank() {
-        var want = french ? "fr" : "en"
-        if (!bankData || bankLang !== want) { bankData = JSON.parse(french ? CBF.DATA : CB.DATA); bankLang = want }
-        return bankData
-    }
-    // today's puzzle is remembered by this key; French ones get their own so an English grid is never reopened as French
-    function dailyKey(y, m, d, sz) { return CW.dailyKey(y, m, d, sz) + (french ? "-fr" : "") }
+    function bank() { if (!bankData) bankData = JSON.parse(CB.DATA); return bankData }
     function sizeOf(w) { return w === 5 ? "mini" : w === 9 ? "medium" : w === 13 ? "large" : "other" }
     // t: "Custom grid"   (sizeName() stays English: it is stored in game titles; shown via root.t)
     // t: "Today · %1"  // t: "New · %1"
@@ -101,7 +91,7 @@ Item {
     }
     function playDaily(sz) {
         var d = new Date(), y = d.getFullYear(), m = d.getMonth() + 1, dd = d.getDate()
-        var k = dailyKey(y, m, dd, sz)
+        var k = CW.dailyKey(y, m, dd, sz)
         if (store.games[k]) { openGame(k); return }
         var list = bank()[sz]
         var entry = list[CW.dailySeed(y, m, dd, sz) % list.length]
@@ -120,7 +110,7 @@ Item {
     }
     function isSolvedDaily(sz) {
         var d = new Date()
-        var k = dailyKey(d.getFullYear(), d.getMonth() + 1, d.getDate(), sz)
+        var k = CW.dailyKey(d.getFullYear(), d.getMonth() + 1, d.getDate(), sz)
         return !!(store.daily[k] || (store.games[k] && store.games[k].done))
     }
 

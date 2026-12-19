@@ -1,16 +1,7 @@
 import QtQuick
 import "Icons.js" as IC
 Item {
-    id: pg
     anchors.fill: parent
-    readonly property string topMode: root.homeTop === "forecast" ? "forecast" : root.homeTop === "notebooks" ? "notebooks" : root.homeTop === "none" ? "" : "headlines"
-    readonly property string botMode: root.homeBottom === "notebooks" ? "notebooks" : root.homeBottom === "none" ? "" : "today"
-    readonly property real gridY: sys.light >= 0 ? 436 : 366     // without a front light the grid moves up into its row
-    readonly property real infoTop: gridY + 450
-    readonly property real infoRoom: 1256 - infoTop
-    readonly property real topH: topMode === "" ? 0 : botMode === "" ? infoRoom : (infoRoom - 14) / 2
-    readonly property real botH: botMode === "" ? 0 : topMode === "" ? infoRoom : (infoRoom - 14) / 2
-    function openFor(m) { m === "headlines" ? root.go("news") : m === "forecast" ? root.go("weather") : m === "notebooks" ? sys.openNotebooks() : root.go("app:Quotes") }
     readonly property bool online: sys.network.indexOf("Wi-Fi 1") === 0
     readonly property bool wx: live.weather.temp !== undefined
     Chrome {
@@ -77,21 +68,40 @@ Item {
 
         // ── launcher grid ──
         Grid {
-            x: 18; y: pg.gridY; columns: 3; columnSpacing: 0; rowSpacing: 0
+            x: 18; y: 440; columns: 3; columnSpacing: 0; rowSpacing: 0
             Repeater { model: root.homeApps
-                Item { width: 838 / 3; height: 146
-                    PixelIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 2; cell: 6; key: IC.pick(modelData.label, modelData.page); ink: ch.ink }
-                    Text { y: 100; width: parent.width - 12; x: 6; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
+                Item { width: 838 / 3; height: 174
+                    PixelIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 8; cell: 6; key: IC.pick(modelData.label, modelData.page); ink: ch.ink }
+                    Text { y: 112; width: parent.width - 12; x: 6; horizontalAlignment: Text.AlignHCenter; elide: Text.ElideRight
                            text: root.t(modelData.label); font.family: ch.pixB; font.pixelSize: root.fs(21); color: ch.ink }
-                    Text { y: 126; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "0" + (index + 1); font.family: ch.pix; font.pixelSize: root.fs(18); color: ch.dim }
+                    Text { y: 144; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: "0" + (index + 1); font.family: ch.pix; font.pixelSize: root.fs(18); color: ch.dim }
                     MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
                 }
             }
         }
 
-        // ── information panels: the two picked in Settings > Home screen ──
-        // "models" shows the headlines and "nearby112" the today panel here
-        Info { visible: pg.topMode !== ""; mode: pg.topMode; x: 18; y: pg.infoTop; width: 838; height: pg.topH; onOpened: pg.openFor(mode) }
-        Info { visible: pg.botMode !== ""; mode: pg.botMode; x: 18; y: pg.infoTop + (pg.topMode === "" ? 0 : pg.topH + 14); width: 838; height: pg.botH; onOpened: pg.openFor(mode) }
+        // ── headlines ──
+        Item {
+            id: hb
+            x: 18; y: 976; width: 838; height: 276
+            Dotted { anchors.fill: parent; ink: ch.ink }
+            Rectangle { x: 3; y: 3; width: parent.width - 6; height: 40; color: ch.ink
+                Text { x: 14; anchors.verticalCenter: parent.verticalCenter; text: root.t("HEADLINES"); font.family: ch.pixB; font.pixelSize: root.fs(20); color: ch.bg }
+                Text { anchors.right: parent.right; anchors.rightMargin: 14; anchors.verticalCenter: parent.verticalCenter; text: sys.newsUpdated ? root.t("UPD %1", sys.newsUpdated) : root.t("WAITING")
+                       font.family: ch.pix; font.pixelSize: root.fs(18); color: ch.bg } }
+            Column { x: 3; y: 46; width: parent.width - 6
+                Repeater { model: root.newsData.slice(0, 3)
+                    Item { width: parent.width; height: 74
+                        Rectangle { visible: index > 0; x: 12; width: parent.width - 24; height: 2; color: ch.dim }
+                        Text { x: 14; y: 4; width: 40; text: ">"; font.family: ch.pixB; font.pixelSize: root.fs(24); color: ch.ink; anchors.verticalCenter: parent.verticalCenter }
+                        Text { x: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; font.family: ch.vt; font.pixelSize: root.fs(31); lineHeight: 0.85
+                               color: ch.ink; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight }
+                        MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
+                    }
+                }
+            }
+            Text { visible: root.newsData.length === 0; x: 20; y: 70; width: parent.width - 40; wrapMode: Text.WordWrap
+                   text: root.t("No headlines yet. They arrive with the next refresh."); font.family: ch.vt; font.pixelSize: root.fs(32); color: ch.dim }
+        }
     }
 }

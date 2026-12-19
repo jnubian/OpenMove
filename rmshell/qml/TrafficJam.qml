@@ -1,6 +1,5 @@
 import QtQuick
 import "TrafficJam.js" as J
-import "GameSave.js" as GS
 Item {
     id: tj
     property int lv: 0
@@ -23,28 +22,12 @@ Item {
     readonly property int solvedCount: best.filter(function (b) { return b >= 0 }).length
 
     function save() { sys.writeData("trafficjam", JSON.stringify({ lv: lv, best: best })) }
-    // the level in progress (cars, undo history, steps), saved after every move; "" once solved
-    function saveGame() {
-        sys.writeData("trafficjam_game", won ? "" : JSON.stringify({ lv: lv, cars: cars, start: start, hist: hist.slice(-80), steps: steps, hints: hints }))
-    }
-    function restoreGame(n) {
-        var len = J.parse(J.LEVELS[n][0]).length
-        var o = GS.parse(sys.readData("trafficjam_game"), function(o) { return o.lv === n && GS.isArr(o.cars, len) && GS.isArr(o.start, len) && GS.isArr(o.hist) })
-        if (!o) return false
-        var cs = o.cars
-        for (var i = 0; i < len; i++) { var c = cs[i]; if (!c || !GS.isInt(c.x, 0, 5) || !GS.isInt(c.y, 0, 5) || !GS.isInt(c.len, 2, 3) || o.start[i].len !== c.len) return false }
-        if (J.solved(cs)) return false
-        cars = cs; start = o.start; steps = o.steps || 0; hints = o.hints || 0
-        hist = o.hist.filter(function(h) { return GS.isArr(h, len) })
-        msg = root.t("Tap a car to select it")
-        return true
-    }
     function load(n) {
         lv = n
         cars = J.parse(J.LEVELS[n][0]); start = cars; hist = []; steps = 0
         sel = -1; hintCar = -1; hintDir = 0; hints = 0
         msg = root.t("Slide the red car out through the exit on the right")
-        save(); saveGame()
+        save()
     }
     // cont = true continues the same drag: the car keeps moving but it stays one move
     function slide(i, d, k, cont) {
@@ -62,7 +45,6 @@ Item {
         cars = cur
         hintCar = -1
         if (J.solved(cur)) finish()
-        saveGame()
         return moved
     }
     function finish() {
@@ -101,12 +83,10 @@ Item {
         var h = hist.slice(), prev = h.pop()
         hist = h; cars = prev; steps = Math.max(0, steps - 1); sel = -1; hintCar = -1
         msg = root.t("Undone")
-        saveGame()
     }
     function restart() {
         cars = start; hist = []; steps = 0; sel = -1; hintCar = -1
         msg = root.t("Level restarted")
-        saveGame()
     }
     function giveHint() {
         if (won) return
@@ -123,7 +103,7 @@ Item {
         // t: "Slide the ringed car left %1 squares (%2 moves left)"
         // t: "Slide the ringed car down %1 squares (%2 moves left)"
         // t: "Slide the ringed car up %1 squares (%2 moves left)"
-        hints++; hintTimer.restart(); saveGame()
+        hints++; hintTimer.restart()
     }
 
     Timer { id: hintTimer; interval: 8000; onTriggered: tj.hintCar = -1 }
@@ -138,7 +118,7 @@ Item {
             if (d.best && d.best.length === J.LEVELS.length) best = d.best
             if (d.lv !== undefined && d.lv >= 0 && d.lv < J.LEVELS.length) n = d.lv
         } catch (e) {}
-        if (!restoreGame(n)) load(n); else lv = n
+        load(n)
     }
 
     AppHeader { id: hd; title: root.t("Traffic Jam"); note: root.t("LEVEL %1/%2", tj.lv + 1, tj.levelCount) + (tj.won && tj.hints > 0 ? " · " + (tj.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", tj.hints)) : "") }

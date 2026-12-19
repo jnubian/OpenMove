@@ -16,10 +16,6 @@ Item {
     readonly property var st: J.stats(entries, todayKey)
     readonly property string selText: entries[sel] || ""
     function save() { sys.writeData("journal", JSON.stringify(entries)) }
-    function load() { try { return JSON.parse(sys.readData("journal") || "{}") } catch (e) { return ({}) } }
-    // a note or a restore from the phone page
-    Connections { target: typeof web !== "undefined" ? web : null; ignoreUnknownSignals: true
-                  function onDataChanged(name) { if (name === "journal") jr.entries = jr.load() } }
     function label(k) { var p = J.parseKey(k), f = root.setting("region.dateFormat", "dmy"), mn = (i18n.lang === "en" ? months[p.m].slice(0, 3) : root.fmtDate(new Date(p.y, p.m, p.d), "MMM")).toUpperCase()
         return f === "mdy" ? mn + " " + p.d + ", " + p.y : f === "ymd" ? p.y + "-" + J.pad(p.m + 1) + "-" + J.pad(p.d) : p.d + " " + mn + " " + p.y }
     function longLabel(k) { var p = J.parseKey(k), f = root.setting("region.dateFormat", "dmy")
@@ -28,7 +24,7 @@ Item {
     function openWrite() { if (sel > todayKey) return; kb.text = selText; kb.shift = kb.text.length === 0 || /[.!?]\s*$/.test(kb.text); draft = selText; dirty = false; mode = "write" }
     function commit() {
         if (dirty) {
-            var o = load()               // the file, not our copy: the phone page may have added days since
+            var o = JSON.parse(JSON.stringify(entries))
             if (draft.trim()) o[sel] = draft; else delete o[sel]
             entries = o; save(); dirty = false
         }
@@ -37,7 +33,7 @@ Item {
     function openRead(k) { select(k); rpage = 0; mode = "read" }
     function shiftMonth(n) { var d = new Date(vy, vm + n, 1); vy = d.getFullYear(); vm = d.getMonth() }
     Component.onCompleted: {
-        entries = load()
+        try { entries = JSON.parse(sys.readData("journal") || "{}") } catch (e) { entries = ({}) }
         select(todayKey)
     }
     Component.onDestruction: commit()

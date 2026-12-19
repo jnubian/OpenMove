@@ -20,7 +20,7 @@ Item {
         hintCell = h.cell; hintText = root.t("Hint: %1", root.t(h.why)); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: ox.clearHint() }
-    Component.onCompleted: { loadGame(); loaded = true; if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    Component.onCompleted: if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
     readonly property var lines: [[0,1,2],[3,4,5],[6,7,8],[0,3,6],[1,4,7],[2,5,8],[0,4,8],[2,4,6]]
     function winner(g) { for (var i = 0; i < 8; i++) { var l = lines[i]; if (g[l[0]] && g[l[0]] === g[l[1]] && g[l[1]] === g[l[2]]) return g[l[0]] }
                          return g.indexOf("") < 0 ? "draw" : "" }
@@ -42,19 +42,8 @@ Item {
             g[mv] = "O"; w = winner(g)
         }
         b = g; if (w) finish(w)
-        saveGame()
     }
-    property bool loaded: false
-    function saveGame() { sys.writeData("noughts", JSON.stringify({ hard: hard, score: score, b: result ? null : b })) }
-    function loadGame() {
-        try {
-            var d = JSON.parse(sys.readData("noughts") || "null"); if (!d) return
-            hard = d.hard !== false
-            if (Array.isArray(d.score) && d.score.length === 3) score = d.score
-            if (Array.isArray(d.b) && d.b.length === 9) b = d.b
-        } catch (e) {}
-    }
-    function reset() { b = ["", "", "", "", "", "", "", "", ""]; result = ""; hints = 0; clearHint(); if (loaded) saveGame() }
+    function reset() { b = ["", "", "", "", "", "", "", "", ""]; result = ""; hints = 0; clearHint() }
     AppHeader { id: hd; title: root.t("Noughts & Crosses"); note: ox.hints > 0 && ox.result === "X" ? (ox.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ox.hints)) : "" }
     Row {
         id: sc; anchors.top: hd.bottom; anchors.topMargin: 20; spacing: 0

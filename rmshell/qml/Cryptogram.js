@@ -116,15 +116,6 @@ var QUOTES = [
 
 // Random permutation of the 26 letters with no letter mapped to itself.
 // key[p] = cipher letter for plain letter index p.
-// Accented letters are enciphered as their plain letter (É as E), so French quotes need no 26+ letter alphabet.
-var FOLD_FROM = "ÀÂÄÁÃÅÇÉÈÊËÍÌÎÏÑÓÒÔÖÕÚÙÛÜÝŒÆ", FOLD_TO = "AAAAAACEEEEIIIINOOOOOUUUUYOA"
-function plain(text) {
-    var out = ""
-    text = text.toUpperCase()
-    for (var i = 0; i < text.length; i++) { var f = FOLD_FROM.indexOf(text[i]); out += f >= 0 ? FOLD_TO[f] : text[i] }
-    return out
-}
-
 function randomKey(rnd) {
     var a = []
     for (;;) {
@@ -143,7 +134,7 @@ function randomKey(rnd) {
 // Build the cipher text for quote index qi with the given key.
 function encrypt(text, key) {
     var out = ""
-    text = plain(text)
+    text = text.toUpperCase()
     for (var i = 0; i < text.length; i++) {
         var c = text[i], p = L.indexOf(c)
         out += p >= 0 ? key[p] : c
@@ -170,66 +161,9 @@ function usedCipher(enc) {
 }
 
 // Pick a quote index not in `seen` (an array). Returns -1 when all are seen.
-var QUOTES_FR = [
-["Petit à petit, l'oiseau fait son nid.", "Proverbe"],
-["Qui s'y frotte s'y pique.", "Proverbe"],
-["L'habit ne fait pas le moine.", "Proverbe"],
-["Pierre qui roule n'amasse pas mousse.", "Proverbe"],
-["Après la pluie, le beau temps.", "Proverbe"],
-["Les petits ruisseaux font les grandes rivières.", "Proverbe"],
-["Chat échaudé craint l'eau froide.", "Proverbe"],
-["Il n'y a pas de fumée sans feu.", "Proverbe"],
-["L'union fait la force.", "Proverbe"],
-["Mieux vaut tard que jamais.", "Proverbe"],
-["La nuit porte conseil.", "Proverbe"],
-["Tout vient à point à qui sait attendre.", "Proverbe"],
-["La parole est d'argent, mais le silence est d'or.", "Proverbe"],
-["Un tiens vaut mieux que deux tu l'auras.", "Proverbe"],
-["Les bons comptes font les bons amis.", "Proverbe"],
-["Rira bien qui rira le dernier.", "Proverbe"],
-["Mieux vaut prévenir que guérir.", "Proverbe"],
-["Qui ne risque rien n'a rien.", "Proverbe"],
-["L'argent ne fait pas le bonheur.", "Proverbe"],
-["Tout est bien qui finit bien.", "Proverbe"],
-["Il ne faut pas vendre la peau de l'ours avant de l'avoir tué.", "Proverbe"],
-["Les chiens aboient, la caravane passe.", "Proverbe"],
-["Un clou chasse l'autre.", "Proverbe"],
-["Qui dort dîne.", "Proverbe"],
-["La faim fait sortir le loup du bois.", "Proverbe"],
-["À chaque jour suffit sa peine.", "Proverbe"],
-["Vouloir, c'est pouvoir.", "Proverbe"],
-["Rien ne sert de courir, il faut partir à point.", "Jean de La Fontaine"],
-["Aide-toi, le ciel t'aidera.", "Jean de La Fontaine"],
-["La raison du plus fort est toujours la meilleure.", "Jean de La Fontaine"],
-["On a souvent besoin d'un plus petit que soi.", "Jean de La Fontaine"],
-["Patience et longueur de temps font plus que force ni que rage.", "Jean de La Fontaine"],
-["Tout flatteur vit aux dépens de celui qui l'écoute.", "Jean de La Fontaine"],
-["Je pense, donc je suis.", "René Descartes"],
-["Le bon sens est la chose du monde la mieux partagée.", "René Descartes"],
-["Le cœur a ses raisons que la raison ne connaît point.", "Blaise Pascal"],
-["L'homme n'est qu'un roseau, le plus faible de la nature, mais c'est un roseau pensant.", "Blaise Pascal"],
-["Il faut cultiver notre jardin.", "Voltaire"],
-["Le mieux est l'ennemi du bien.", "Voltaire"],
-["Il faut manger pour vivre et non pas vivre pour manger.", "Molière"],
-["L'appétit vient en mangeant.", "François Rabelais"],
-["Science sans conscience n'est que ruine de l'âme.", "François Rabelais"],
-["Que sais-je ?", "Michel de Montaigne"],
-["Ceux qui vivent, ce sont ceux qui luttent.", "Victor Hugo"],
-["Rien n'est plus puissant qu'une idée dont l'heure est venue.", "Victor Hugo"],
-["Ce que l'on conçoit bien s'énonce clairement, et les mots pour le dire arrivent aisément.", "Nicolas Boileau"],
-["Hâtez-vous lentement.", "Nicolas Boileau"],
-["À vaincre sans péril, on triomphe sans gloire.", "Pierre Corneille"],
-["Je me presse de rire de tout, de peur d'être obligé d'en pleurer.", "Beaumarchais"],
-["L'homme est né libre, et partout il est dans les fers.", "Jean-Jacques Rousseau"],
-["La liberté consiste à pouvoir faire tout ce qui ne nuit pas à autrui.", "Déclaration des droits de l'homme, 1789"],
-["On ne voit bien qu'avec le cœur. L'essentiel est invisible pour les yeux.", "Antoine de Saint-Exupéry"],
-["Impossible n'est pas français.", "Napoléon Bonaparte"]
-]
-
-// `bank` is the quote list of the language (QUOTES or QUOTES_FR).
-function pickIndex(seen, rnd, bank) {
-    var Q = bank || QUOTES, free = []
-    for (var i = 0; i < Q.length; i++) if (seen.indexOf(i) < 0 && Q[i][0].length <= 112) free.push(i)   // the very longest quotes would not fit above the keys
+function pickIndex(seen, rnd) {
+    var free = []
+    for (var i = 0; i < QUOTES.length; i++) if (seen.indexOf(i) < 0 && QUOTES[i][0].length <= 112) free.push(i)   // the very longest quotes would not fit above the keys
     if (!free.length) return -1
     return free[Math.floor(rnd() * free.length)]
 }
@@ -262,4 +196,4 @@ function hintLetter(enc, inv, guess) {
     return best
 }
 
-if (typeof module !== "undefined") module.exports = { L: L, QUOTES: QUOTES, QUOTES_FR: QUOTES_FR, pickIndex: pickIndex, plain: plain, randomKey: randomKey, encrypt: encrypt, inverse: inverse, usedCipher: usedCipher, score: score, hintLetter: hintLetter }
+if (typeof module !== "undefined") module.exports = { L: L, QUOTES: QUOTES, randomKey: randomKey, encrypt: encrypt, inverse: inverse, usedCipher: usedCipher, score: score, hintLetter: hintLetter }

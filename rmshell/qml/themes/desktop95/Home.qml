@@ -1,5 +1,4 @@
 import QtQuick
-import "../.."
 Item {
     id: pg
     anchors.fill: parent
@@ -60,7 +59,7 @@ Item {
                 // clock + weather panel
                 Bevel {
                     sunken: true; face: "#000000"; width: parent.width; height: 214
-                    Text { x: 22; y: 4; width: 520; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: pg.pix; font.pixelSize: root.fs(144, true); font.weight: Font.Bold; color: "#ffff00" }
+                    Text { x: 22; y: 4; text: root.clock(root.now); font.family: pg.pix; font.pixelSize: root.fs(144); font.weight: Font.Bold; color: "#ffff00" }
                     Text { x: 28; y: 158; text: root.longDate(root.now); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Medium; color: "#00e0e0"
                            width: 440; elide: Text.ElideRight }
                     Column {
@@ -92,82 +91,25 @@ Item {
                         Text { anchors.centerIn: parent; text: root.t("Off"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold }
                         MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = 0 } } }
                 }
-                // lower part: headlines, notebooks and the quote of the day, as chosen in Settings > Home screen
-                Column {
-                    id: lower
-                    width: parent.width; spacing: 12
-                    readonly property real room: win.height - 72 - 58 - 12 - 214 - 12 - (browser.portal ? 84 : 0) - (sys.light >= 0 ? 80 : 0) - 12 - 12
-                    readonly property bool nbOn: root.homeTop === "notebooks" || root.homeBottom === "notebooks"
-                    readonly property bool qOn: root.homeBottom === "today" && root.setting("home.todayQuote", true)
-                    readonly property real qH: qOn ? 176 : 0
-                    readonly property real hlRoom: room - (nbOn ? 272 : 0) - (qOn ? qH + 12 : 0)
-                    readonly property bool hlOn: root.homeTop !== "notebooks" && root.homeTop !== "none" && (!nbOn || hlRoom >= 180)
-                    readonly property real nbH: !nbOn ? 0 : hlOn ? 260 : room - (qOn ? qH + 12 : 0)
-                    readonly property real hlH: hlOn ? room - (nbOn ? nbH + 12 : 0) - (qOn ? qH + 12 : 0) : 0
-                    readonly property int hlRows: Math.max(1, Math.min(5, Math.floor((hlH - 42) / 92)))
-                    readonly property var docs: nbOn ? sys.recentDocuments(4) : []
-                    QuoteOfDay { id: qod }
-                    // headlines
-                    Item {
-                        visible: lower.hlOn
-                        width: parent.width; height: lower.hlH
-                        Text { id: hh; text: root.t("Headlines"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; height: 36 }
-                        Bevel {
-                            id: hlBox; sunken: true; face: "#ffffff"; y: 38; width: parent.width; height: parent.height - 38
-                            Column {
-                                Repeater {
-                                    model: root.newsData.slice(0, lower.hlRows)
-                                    Item {
-                                        width: hlBox.width - 4; height: (hlBox.height - 4) / lower.hlRows
-                                        Rectangle { visible: index < lower.hlRows - 1; anchors.bottom: parent.bottom; x: 12; width: parent.width - 24; height: 2; color: "#c0c0c0" }
-                                        Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; color: index === 0 ? "#c00000" : "#000080" }
-                                        Text { x: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
-                                               font.family: pg.pix; font.pixelSize: root.fs(27); font.weight: Font.Medium; lineHeight: 0.95; color: "black" }
-                                        MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                    // notebooks
-                    Item {
-                        visible: lower.nbOn
-                        width: parent.width; height: lower.nbH
-                        Text { id: nh; text: root.t("Notebooks"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; height: 36 }
-                        Bevel {
-                            id: nbBox; sunken: true; face: "#ffffff"; y: 38; width: parent.width; height: parent.height - 38
-                            Row {
-                                x: 10; y: 8; spacing: 8
-                                Repeater {
-                                    model: lower.docs
-                                    Item {
-                                        width: (nbBox.width - 20 - 24) / 4; height: nbBox.height - 16
-                                        Rectangle { id: thumb; width: parent.width; height: parent.height - 38; color: "#dfdfdf"; border.color: "#808080"; border.width: 2
-                                            Image { anchors.fill: parent; anchors.margins: 2; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true; smooth: false
-                                                    sourceSize: Qt.size(220, 290); source: modelData.thumb ? "file://" + modelData.thumb : "" }
-                                            Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(root.t(modelData.type || "notes")); font.family: pg.pix; font.pixelSize: root.fs(20); color: "#404040" }
-                                        }
-                                        Text { y: thumb.height + 4; width: parent.width; elide: Text.ElideRight; text: modelData.name
-                                               font.family: pg.pix; font.pixelSize: root.fs(22); font.weight: Font.Medium; color: "black" }
-                                        MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
-                                    }
-                                }
-                            }
-                            Text { visible: lower.docs.length === 0; anchors.centerIn: parent; width: parent.width - 40; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
-                                   text: root.t("No notebooks yet. Tap the heading to open the reMarkable app."); font.family: pg.pix; font.pixelSize: root.fs(24); color: "#808080" }
-                            MouseArea { enabled: lower.docs.length === 0; anchors.fill: parent; onClicked: sys.openNotebooks() }
-                        }
-                        MouseArea { x: 0; y: 0; width: nh.implicitWidth + 40; height: 38; onClicked: sys.openNotebooks() }
-                    }
-                    // quote of the day
+                // headlines
+                Item {
+                    width: parent.width; height: win.height - 72 - 58 - 12 - 214 - 12 - (browser.portal ? 84 : 0) - (sys.light >= 0 ? 80 : 0) - 12 - 12
+                    Text { id: hh; text: root.t("Headlines"); font.family: pg.pix; font.pixelSize: root.fs(26); font.weight: Font.Bold; height: 36 }
                     Bevel {
-                        visible: lower.qOn
-                        sunken: true; face: "#ffffcc"; width: parent.width; height: lower.qH
-                        QuoteFit { x: 16; y: 10; width: parent.width - 32; maxH: parent.height - 10 - 46; color: "black"; italic: false
-                                   text: "\u201c" + qod.q.t + "\u201d"; family: pg.pix; size: root.fs(26); weight: Font.Medium }
-                        Text { x: 16; anchors.bottom: parent.bottom; anchors.bottomMargin: 10; width: parent.width - 32; elide: Text.ElideRight; color: "#404040"
-                               text: [qod.q.a, qod.q.b].filter(function (x) { return x }).join(", "); font.family: pg.pix; font.pixelSize: root.fs(22); font.weight: Font.Bold }
-                        MouseArea { anchors.fill: parent; onClicked: root.go("app:Quotes") }
+                        id: hlBox; sunken: true; face: "#ffffff"; y: 38; width: parent.width; height: parent.height - 38
+                        Column {
+                            Repeater {
+                                model: root.newsData.slice(0, 5)
+                                Item {
+                                    width: hlBox.width - 4; height: (hlBox.height - 4) / 5
+                                    Rectangle { visible: index < 4; anchors.bottom: parent.bottom; x: 12; width: parent.width - 24; height: 2; color: "#c0c0c0" }
+                                    Rectangle { x: 14; anchors.verticalCenter: parent.verticalCenter; width: 14; height: 14; color: index === 0 ? "#c00000" : "#000080" }
+                                    Text { x: 44; width: parent.width - 60; anchors.verticalCenter: parent.verticalCenter; text: modelData.title; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                                           font.family: pg.pix; font.pixelSize: root.fs(27); font.weight: Font.Medium; lineHeight: 0.95; color: "black" }
+                                    MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
+                                }
+                            }
+                        }
                     }
                 }
             }

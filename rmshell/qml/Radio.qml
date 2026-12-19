@@ -217,7 +217,7 @@ Item {
                     MouseArea { width: 770; height: parent.height; onClicked: { root.touch(); ra.play(modelData) } }
                     Item {
                         anchors.right: parent.right; width: 88; height: parent.height
-                        Text { anchors.centerIn: parent; text: parent.parent.fav ? "★" : "☆"; font.family: "DejaVu Sans"; font.pixelSize: 46
+                        Text { anchors.centerIn: parent; text: parent.parent.fav ? "★" : "☆"; font.family: "Noto Sans"; font.pixelSize: 46
                                color: parent.parent.fav ? root.accent : "#666" }
                         MouseArea { anchors.fill: parent; onClicked: { root.touch(); ra.toggleFav(modelData) } }
                     }

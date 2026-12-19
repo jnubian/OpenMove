@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsGames.js" as HG
-import "GameSave.js" as GS
 Item {
     id: sp
     property int n: 4
@@ -20,22 +19,8 @@ Item {
         if (solved) return
         var h = HG.slideHint(t, n)
         if (!h) return
-        hintPos = h.pos; hintBlank = h.blank; hints++; hintTimer.restart(); saveGame()
+        hintPos = h.pos; hintBlank = h.blank; hints++; hintTimer.restart()
         hintText = h.left > 0 ? (h.left === 1 ? root.t("Slide the %1 into the gap (1 move to finish)", h.tile) : root.t("Slide the %1 into the gap (%2 moves to finish)", h.tile, h.left)) : root.t("Slide the %1 into the gap", h.tile)
-    }
-    // the puzzle in progress (tiles, moves, time so far), saved after every slide; "" once solved
-    function saveGame() {
-        sys.writeData("slide_game", solved || !t.length ? "" : JSON.stringify({ n: n, t: t, moves: moves, el: started > 0 ? GS.elapsedSec(Date.now(), started) : 0, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("slide_game"), function(o) { if (!GS.isInt(o.n, 3, 5) || !GS.isArr(o.t, o.n * o.n)) return false
-            var seen = {}
-            for (var i = 0; i < o.t.length; i++) { if (!GS.isInt(o.t[i], 0, o.n * o.n - 1) || seen[o.t[i]]) return false; seen[o.t[i]] = true }
-            return true })
-        if (!o) return false
-        n = o.n; t = o.t; moves = o.moves || 0; hints = o.hints || 0; clearHint()
-        started = o.el > 0 || moves > 0 ? GS.startFor(Date.now(), o.el) : 0; secs = o.el || 0
-        return !solved
     }
     function shuffle() {
         clearHint(); hints = 0
@@ -47,7 +32,7 @@ Item {
             opts = opts.filter(function(o) { return o !== prev }); var p = opts[Math.floor(Math.random() * opts.length)]
             a[blank] = a[p]; a[p] = 0; prev = blank; blank = p
         }
-        t = a; moves = 0; started = 0; secs = 0; saveGame()
+        t = a; moves = 0; started = 0; secs = 0
     }
     function tap(i) {
         if (solved) return
@@ -58,13 +43,12 @@ Item {
         for (var k = b; k !== i; k += step) { a[k] = a[k + step]; moves++ }
         a[i] = 0; t = a
         if (!started) started = Date.now()
-        saveGame()
         if (solved) { secs = Math.round((Date.now() - started) / 1000); var key = String(n), o = JSON.parse(JSON.stringify(best))
             if (!o[key] || moves < o[key]) { o[key] = moves; best = o; sys.writeData("slide", JSON.stringify(o)) } }
     }
     Timer { interval: 1000; repeat: true; running: sp.started > 0 && !sp.solved && root.setting("games.liveTimer", true) !== false; onTriggered: sp.secs = Math.round((Date.now() - sp.started) / 1000) }
     Timer { id: hintTimer; interval: 8000; onTriggered: sp.clearHint() }
-    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("slide") || "{}") } catch (e) {} if (!restoreGame()) shuffle() }
+    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("slide") || "{}") } catch (e) {} shuffle() }
     AppHeader { id: hd; title: root.t("Slide Puzzle"); note: root.t("%1 MOVES", sp.moves) + ((sp.solved || root.setting("games.liveTimer", true) !== false) ? root.t(" · %1 S", sp.secs) : "") + (sp.best[String(sp.n)] ? root.t(" · BEST %1", sp.best[String(sp.n)]) : "") + (sp.solved && sp.hints > 0 ? " · " + (sp.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", sp.hints)) : "") }
     Rectangle {
         id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 858; radius: 20; color: "black"

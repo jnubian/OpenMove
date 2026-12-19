@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsDice.js" as HD
-import "Resume.js" as R
 Item {
     id: ya
     property var dice: [1, 2, 3, 4, 5]
@@ -31,12 +30,6 @@ Item {
         var r = HD.yacht(dice, rolls, used)
         if (!r) return
         hintKeep = r.act === "keep" ? r.keep : [false, false, false, false, false]; hintCat = r.cat; hintText = r.reason; hints++; hintT.restart()
-    }
-    // The score sheet and the dice are kept after every action and picked up again when the page opens (a finished game starts fresh, the best score stays).
-    function save() { sys.writeData("yacht", JSON.stringify({ best: best, dice: dice, held: held, rolls: rolls, card: card, hints: hints })) }
-    function restore(o) {
-        if (!R.check(o, { dice: "array", held: "array", rolls: "number", card: "object" }) || o.dice.length !== 5 || o.held.length !== 5 || Object.keys(o.card).length >= 13) return
-        dice = o.dice; held = o.held; rolls = o.rolls; card = o.card; hints = o.hints || 0
     }
     Timer { id: hintT; interval: 8000; onTriggered: ya.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (ya.rolls === 0) ya.roll(); ya.showHint() } }
@@ -71,21 +64,20 @@ Item {
     readonly property int upper: { var s = 0; for (var i = 0; i < 6; i++) s += card[i] || 0; return s }
     readonly property int total: { var s = 0; for (var k in card) s += card[k]; return s + (upper >= 63 ? 35 : 0) }
     readonly property bool done: Object.keys(card).length === 13
-    function roll() { if (rolls >= 3 || done) return; clearHint(); var d = dice.slice(); for (var i = 0; i < 5; i++) if (!held[i] || rolls === 0) d[i] = 1 + Math.floor(Math.random() * 6); dice = d; if (rolls === 0) held = [false, false, false, false, false]; rolls++; save() }
+    function roll() { if (rolls >= 3 || done) return; clearHint(); var d = dice.slice(); for (var i = 0; i < 5; i++) if (!held[i] || rolls === 0) d[i] = 1 + Math.floor(Math.random() * 6); dice = d; if (rolls === 0) held = [false, false, false, false, false]; rolls++ }
     function score(i) {
         if (rolls === 0 || card[i] !== undefined) return
         clearHint()
         var o = JSON.parse(JSON.stringify(card)); o[i] = value(i); card = o; rolls = 0; held = [false, false, false, false, false]
-        if (done && total > best) best = total
-        save()
+        if (done && total > best) { best = total; sys.writeData("yacht", JSON.stringify({ best: best })) }
     }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("yacht") || "{}"); best = o.best || 0; restore(o) } catch (e) {} }
+    Component.onCompleted: { try { best = JSON.parse(sys.readData("yacht") || "{}").best || 0 } catch (e) {} }
     AppHeader { id: hd; title: root.t("Yacht"); note: ya.done && ya.hints > 0 ? (ya.hints === 1 ? root.t("BEST %1 · 1 HINT", ya.best) : root.t("BEST %1 · %2 HINTS", ya.best, ya.hints)) : root.t("BEST %1", ya.best) }
     Row { id: diceRow; anchors.top: hd.bottom; anchors.topMargin: 16; spacing: 27
         Repeater { model: 5
             Die { width: 150; height: 150; v: ya.dice[index]; held: ya.held[index]; opacity: ya.rolls === 0 ? 0.35 : 1
                   Rectangle { visible: ya.hintKeep[index]; anchors.fill: parent; anchors.margins: -9; radius: 26; color: "transparent"; border.width: 6; border.color: "black" }
-                  MouseArea { anchors.fill: parent; onClicked: if (ya.rolls > 0 && ya.rolls < 3) { ya.clearHint(); var h = ya.held.slice(); h[index] = !h[index]; ya.held = h; ya.save() } } } } }
+                  MouseArea { anchors.fill: parent; onClicked: if (ya.rolls > 0 && ya.rolls < 3) { ya.clearHint(); var h = ya.held.slice(); h[index] = !h[index]; ya.held = h } } } } }
     Column {
         id: sheet; anchors.top: diceRow.bottom; anchors.topMargin: 20
         Repeater { model: ya.cats
@@ -107,5 +99,5 @@ Item {
     Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 200; size: 34; label: root.t("Hint"); visible: ya.hintsOn; dim: ya.rolls === 0 || ya.done; onClicked: ya.showHint() }
     Btn { anchors.bottom: parent.bottom; anchors.right: parent.right; width: ya.hintsOn ? 640 : 858; filled: true; size: 34
           label: ya.done ? root.t("Final score %1 · new game", ya.total) : ya.rolls >= 3 ? root.t("Pick a category") : root.t("Roll (%1 left)", 3 - ya.rolls)
-          onClicked: { if (ya.done) { ya.card = {}; ya.rolls = 0; ya.hints = 0; ya.save() } else ya.roll() } }
+          onClicked: { if (ya.done) { ya.card = {}; ya.rolls = 0; ya.hints = 0 } else ya.roll() } }
 }

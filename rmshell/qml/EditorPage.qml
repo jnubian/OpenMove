@@ -4,13 +4,12 @@ Item {
     Row {
         id: bar
         x: 3; y: 6; spacing: 3
-        Tool { width: 88; label: root.t("‹ Notes"); onClicked: { canvas.close(); root.go("notes") } }
-        Tool { width: 66; label: root.t("Pen"); active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
-        Tool { width: 86; label: root.t("Eraser"); active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
-        Tool { width: 100; label: [root.t("Fine"), root.t("Medium"), root.t("Bold")][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
-        Tool { width: 80; label: root.t("Clear"); onClicked: canvas.clearPage() }
-        Tool { width: 80; label: root.t("Undo"); enabled2: canvas.canUndo; onClicked: canvas.undo() }
-        Tool { width: 80; label: root.t("Redo"); enabled2: canvas.canRedo; onClicked: canvas.redo() }
+        Tool { width: 100; label: root.t("‹ Notes"); onClicked: { canvas.close(); root.go("notes") } }
+        Tool { width: 84; label: root.t("Pen"); active: canvas.tool === "pen"; onClicked: canvas.tool = "pen" }
+        Tool { width: 100; label: root.t("Eraser"); active: canvas.tool === "eraser"; onClicked: canvas.tool = "eraser" }
+        Tool { width: 92; label: [root.t("Fine"), root.t("Medium"), root.t("Bold")][canvas.size]; onClicked: canvas.size = (canvas.size + 1) % 3 }
+        Tool { width: 90; label: root.t("Undo"); enabled2: canvas.canUndo; onClicked: canvas.undo() }
+        Tool { width: 90; label: root.t("Redo"); enabled2: canvas.canRedo; onClicked: canvas.redo() }
         Tool { width: 56; label: "‹"; enabled2: canvas.page > 0; onClicked: canvas.gotoPage(canvas.page - 1) }
         Item {
             width: 76; height: 84
@@ -19,7 +18,7 @@ Item {
         Tool { width: 56; label: "›"; enabled2: canvas.page < canvas.pageCount - 1; onClicked: canvas.gotoPage(canvas.page + 1) }
         Tool { width: 56; label: "+"; onClicked: canvas.addPage() }
         Tool { id: sendBtn; width: 88; label: sendMsg !== "" ? sendMsg : root.t("Send"); property string sendMsg: ""
-               onClicked: { var e = canvas.sendToLibrary(); sendMsg = e === "" ? root.t("Library") : root.t("Failed"); sendReset.restart() }
+               onClicked: { var e = canvas.sendToLibrary(); sendMsg = e === "" ? root.t("Sent") : root.t("Failed"); sendReset.restart() }
                Timer { id: sendReset; interval: 3000; onTriggered: sendBtn.sendMsg = "" } }
     }
     Rectangle { id: rule; anchors.top: bar.bottom; anchors.topMargin: 6; width: parent.width; height: 2; color: "black" }

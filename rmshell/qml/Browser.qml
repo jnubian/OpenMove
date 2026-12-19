@@ -586,8 +586,7 @@ Item {
         Row { visible: br.target === "addr"; spacing: 10
             Repeater { model: ["Clear", "www.", ".com", "/", ".org"]
                 Btn { width: (858 - 40) / 5; height: 76; size: 26; label: modelData === "Clear" ? root.t("Clear") : modelData; onClicked: { if (modelData === "Clear") kb.text = ""; else kb.text += modelData } } } }
-        Keyboard { id: kb; onEnter: br.commitTyping(true); onHide: br.typing = false
-                   secret: br.editB !== null && br.editB.kind === "password" && !br.showPw }
+        Keyboard { id: kb; onEnter: br.commitTyping(true); onHide: br.typing = false }
     }
 
     // ── bottom row ──

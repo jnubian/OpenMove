@@ -1,0 +1,11 @@
+[Unit]
+Description=OpenMove BBS session daemon (telnet sessions for the BBS app)
+After=network.target
+
+[Service]
+ExecStart=/home/root/rmshell/bbs-session.sh
+Restart=always
+RestartSec=2
+
+[Install]
+WantedBy=multi-user.target

@@ -17,18 +17,6 @@ var VALUE = { a: 2, b: 2, c: 2, d: 1, e: 2, f: 3, g: 1, h: 3, i: 2, j: 6, k: 4, 
 var BAG_COUNTS = { a: 9, b: 2, c: 2, d: 4, e: 14, f: 2, g: 3, h: 2, i: 9, j: 1, k: 1, l: 4, m: 2, n: 6, o: 8, p: 2,
     q: 1, r: 6, s: 4, t: 6, u: 4, v: 2, w: 2, x: 1, y: 2, z: 1 }
 
-// French: the usual French distribution (100 tiles, no blanks) and values. setLanguage("fr") switches both before a
-// game is created; any other code uses the English set above. Words are checked against the language's word list.
-var VALUE_EN = VALUE, BAG_EN = BAG_COUNTS
-var VALUE_FR = { a: 1, b: 3, c: 3, d: 2, e: 1, f: 4, g: 2, h: 4, i: 1, j: 8, k: 10, l: 1, m: 2, n: 1, o: 1, p: 3,
-    q: 8, r: 1, s: 1, t: 1, u: 1, v: 4, w: 10, x: 10, y: 10, z: 10 }
-var BAG_FR = { a: 9, b: 2, c: 2, d: 3, e: 15, f: 2, g: 2, h: 2, i: 8, j: 1, k: 1, l: 5, m: 3, n: 6, o: 6, p: 2,
-    q: 1, r: 6, s: 6, t: 6, u: 6, v: 2, w: 1, x: 1, y: 1, z: 1 }
-function setLanguage(code) {
-    VALUE = code === "fr" ? VALUE_FR : VALUE_EN
-    BAG_COUNTS = code === "fr" ? BAG_FR : BAG_EN
-}
-
 // Premium squares on our own layout: word x3 at the eight points on the middle lines, word x2 on both diagonals,
 // letter x2 on a scattered pattern. The centre is a word x2.
 var WORD3 = { "0,4": 1, "0,10": 1, "4,0": 1, "10,0": 1, "4,14": 1, "10,14": 1, "14,4": 1, "14,10": 1 }
@@ -256,5 +244,5 @@ function rackOf(state, id) { return (state.rack[id] || []).slice() }
 
 if (typeof module !== "undefined") module.exports = {
     SIZE: SIZE, CENTRE: CENTRE, VALUE: VALUE, BAG_COUNTS: BAG_COUNTS, premium: premium, dictFromText: dictFromText,
-    create: create, setLanguage: setLanguage, check: check, play: play, pass: pass, publicView: publicView, rackOf: rackOf, bagOf: bagOf
+    create: create, check: check, play: play, pass: pass, publicView: publicView, rackOf: rackOf, bagOf: bagOf
 }

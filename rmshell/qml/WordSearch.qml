@@ -1,8 +1,7 @@
 import QtQuick
-import "GameSave.js" as GS
 Item {
     id: ws
-    readonly property var themesEn: [
+    readonly property var themes: [
         ["Animals", ["OTTER", "BADGER", "HERON", "BEAVER", "MOOSE", "FALCON", "LIZARD", "RABBIT", "WALRUS", "PANDA", "TIGER", "ZEBRA", "CAMEL", "GECKO", "LLAMA", "RAVEN"]],
         ["Fruit", ["APPLE", "MANGO", "CHERRY", "BANANA", "PAPAYA", "LEMON", "GRAPE", "PEACH", "MELON", "GUAVA", "KIWI", "LYCHEE", "QUINCE", "APRICOT", "PLUM", "FIG"]],
         ["Space", ["PLANET", "COMET", "GALAXY", "NEBULA", "ORBIT", "ROCKET", "SATURN", "VENUS", "METEOR", "PULSAR", "QUASAR", "LUNAR", "SOLAR", "COSMOS", "MARS", "STAR"]],
@@ -12,18 +11,6 @@ Item {
         ["Sports", ["TENNIS", "SOCCER", "HOCKEY", "ROWING", "GOLF", "RUGBY", "CYCLING", "BOXING", "KARATE", "SKIING", "SAILING", "DARTS", "POLO", "JUDO", "SURFING", "CHESS"]],
         // t: "Animals"  // t: "Fruit"  // t: "Space"  // t: "Kitchen"  // t: "Weather"  // t: "Music"  // t: "Sports"  // t: "Holland"
         ["Holland", ["TULIP", "WINDMILL", "CANAL", "BICYCLE", "CHEESE", "DIKE", "POLDER", "CLOGS", "HERRING", "DUNES", "BRIDGE", "BARGE", "STROOP", "GOUDA", "DELFT", "SLUICE"]]]
-    // French lists (no accents) for the same themes: the theme names are translated like any other text
-    readonly property var themesFr: [
-        ["Animals", ["LOUTRE", "BLAIREAU", "HERON", "CASTOR", "ELAN", "FAUCON", "LEZARD", "LAPIN", "MORSE", "PANDA", "TIGRE", "ZEBRE", "CHAMEAU", "GECKO", "LAMA", "CORBEAU"]],
-        ["Fruit", ["POMME", "MANGUE", "CERISE", "BANANE", "PAPAYE", "CITRON", "RAISIN", "PECHE", "MELON", "GOYAVE", "KIWI", "LITCHI", "COING", "ABRICOT", "PRUNE", "FIGUE"]],
-        ["Space", ["PLANETE", "COMETE", "GALAXIE", "NEBULEUSE", "ORBITE", "FUSEE", "SATURNE", "VENUS", "METEORE", "PULSAR", "QUASAR", "LUNE", "SOLEIL", "COSMOS", "MARS", "ETOILE"]],
-        ["Kitchen", ["FOUET", "LOUCHE", "CUILLERE", "BOUILLOIRE", "FOUR", "RAPE", "POELE", "GRILLE", "MIXEUR", "FOURCHETTE", "COUTEAU", "ASSIETTE", "BOL", "PINCE", "PASSOIRE", "CASSEROLE"]],
-        ["Weather", ["TONNERRE", "NUAGE", "ORAGE", "BRUINE", "GRESIL", "BRISE", "GIVRE", "GRELE", "SOLEIL", "BRUME", "MOUSSON", "AVERSE", "TORNADE", "RAFALE", "NEIGE", "PLUIE"]],
-        ["Music", ["PIANO", "GUITARE", "VIOLON", "BATTERIE", "FLUTE", "TROMPETTE", "TEMPO", "ACCORD", "MELODIE", "RYTHME", "HAUTBOIS", "HARPE", "TUBA", "BANJO", "OPERA", "CHANT"]],
-        ["Sports", ["TENNIS", "FOOTBALL", "HOCKEY", "AVIRON", "GOLF", "RUGBY", "CYCLISME", "BOXE", "KARATE", "SKI", "VOILE", "FLECHETTES", "POLO", "JUDO", "SURF", "ECHECS"]],
-        ["Holland", ["TULIPE", "MOULIN", "CANAL", "VELO", "FROMAGE", "DIGUE", "POLDER", "SABOTS", "HARENG", "DUNES", "PONT", "PENICHE", "GOUDA", "MARAIS", "ECLUSE", "VENT"]]]
-    readonly property var themes: root.wordLang === "fr" ? themesFr : themesEn
-    readonly property bool fr: root.wordLang === "fr"
     readonly property int n: 12
     property int theme: 0
     property var grid: []
@@ -37,19 +24,6 @@ Item {
     readonly property bool hintsOn: root.setting("games.hints", true) !== false
     readonly property var dirs: [[0, 1], [1, 0], [1, 1], [-1, 1], [0, -1], [-1, 0], [-1, -1], [1, -1]]
     readonly property int found: words.filter(function(x) { return x.found }).length
-    // the puzzle in progress (grid, words, which are found), saved after every word; "" once all are found
-    function saveGame() {
-        sys.writeData("wordsearch_game", !words.length || found === words.length ? "" : JSON.stringify({ theme: theme, grid: grid, words: words, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("wordsearch_game"), function(o) { return GS.isInt(o.theme, 0, themes.length - 1) && GS.isArr(o.grid, n * n) && GS.isArr(o.words)
-            && o.words.length > 0 && o.words.some(function(x) { return !x.found })
-            && o.words.every(function(x) { return x && typeof x.w === "string" && GS.isArr(x.cells, x.w.length) && x.cells.every(function(c) { return GS.isInt(c, 0, n * n - 1) }) }) })
-        if (!o) return false
-        theme = o.theme; grid = o.grid; words = o.words.map(function(x) { return { w: x.w, cells: x.cells, found: !!x.found } })
-        first = -1; flash = []; hints = o.hints || 0; hintWord = ""; clearHint()
-        return true
-    }
     function newGame(t) {
         theme = t; var pool = themes[t][1].slice()
         for (var i = pool.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = pool[i]; pool[i] = pool[j]; pool[j] = x }
@@ -62,9 +36,9 @@ Item {
                     if (rr < 0 || rr >= ws.n || cc < 0 || cc >= ws.n || (g[rr * ws.n + cc] && g[rr * ws.n + cc] !== w[k])) { ok = false; break } cells.push(rr * ws.n + cc) }
                 if (!ok) continue
                 cells.forEach(function(ci, k2) { g[ci] = w[k2] }); placed.push({ w: w, cells: cells, found: false }); break } })
-        var abc = ws.fr ? "AEEEIIOUSSTTNNRRLLDCMPBFGHVAUQJ" : "AEEIOUABCDEFGHIKLMNOPRSTUVWY"
+        var abc = "AEEIOUABCDEFGHIKLMNOPRSTUVWY"
         for (i = 0; i < n * n; i++) if (!g[i]) g[i] = abc[Math.floor(Math.random() * abc.length)]
-        grid = g; words = placed.sort(function(a, b) { return a.w < b.w ? -1 : 1 }); first = -1; flash = []; hints = 0; hintWord = ""; clearHint(); saveGame()
+        grid = g; words = placed.sort(function(a, b) { return a.w < b.w ? -1 : 1 }); first = -1; flash = []; hints = 0; hintWord = ""; clearHint()
     }
     function lineCells(a, b) {
         var ra = Math.floor(a / n), ca = a % n, rb = Math.floor(b / n), cb = b % n, dr = Math.sign(rb - ra), dc = Math.sign(cb - ca)
@@ -77,7 +51,7 @@ Item {
         var w = null
         for (var k = 0; k < words.length; k++) if (!words[k].found) { w = words[k]; break }
         if (!w) { hintText = root.t("No hint: every word is found"); return }
-        if (hintWord !== w.w) { hintWord = w.w; hints++; saveGame() }
+        if (hintWord !== w.w) { hintWord = w.w; hints++ }
         first = -1; hintCell = w.cells[0]; hintText = root.t("%1 (%2 letters) starts at the ringed letter", w.w, w.w.length); hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: ws.clearHint() }
@@ -87,12 +61,12 @@ Item {
         var cells = lineCells(first, i); first = -1; if (!cells) return
         var key = cells.join(), rev = cells.slice().reverse().join()
         var ws2 = words.map(function(x) { if (!x.found && (x.cells.join() === key || x.cells.join() === rev)) return { w: x.w, cells: x.cells, found: true }; return x })
-        if (ws2.filter(function(x) { return x.found }).length > found) { words = ws2; saveGame() } else { flash = cells; flashT.restart() }
+        if (ws2.filter(function(x) { return x.found }).length > found) words = ws2; else { flash = cells; flashT.restart() }
     }
     Timer { id: flashT; interval: 700; onTriggered: ws.flash = [] }
     readonly property var foundCells: { var o = {}; words.forEach(function(x, k) { if (x.found) x.cells.forEach(function(c) { o[c] = k }) }); return o }
     readonly property var hues: ["#f7d0d2", "#cfe0f7", "#d6eedc", "#fbe8bf", "#e6d6f2", "#d3eeee"]
-    Component.onCompleted: { if (!restoreGame()) newGame(Math.floor(Math.random() * themes.length)); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { newGame(Math.floor(Math.random() * themes.length)); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
     AppHeader { id: hd; title: root.t("Word Search"); note: ws.found === ws.words.length && ws.hints > 0 ? ws.found + "/" + ws.words.length + " · " + (ws.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ws.hints))
                                                                                           : root.t(ws.themes[ws.theme][0]).toUpperCase() + " · " + ws.found + "/" + ws.words.length }
     Grid { id: board; anchors.top: hd.bottom; anchors.topMargin: 10; columns: ws.n

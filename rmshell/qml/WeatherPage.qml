@@ -1,40 +1,8 @@
 import QtQuick
 Item {
     id: wp
-    // places: home first, then the extras from config "weather.places"; other places are fetched on demand (live.fetchPlace)
-    readonly property var cfg: sys.config
-    readonly property var places: {
-        var l = cfg.location, h = [{ name: l && l.name ? l.name : root.t("Home"), lat: l ? l.lat : 0, lon: l ? l.lon : 0 }]
-        return h.concat(cfg.weather && cfg.weather.places ? cfg.weather.places : [])
-    }
-    property int sel: 0
-    property var cache: ({})      // "lat,lon" -> { w, t }
-    property string err: ""
-    property bool loading: false
-    readonly property var cur: places[Math.min(sel, places.length - 1)]
-    readonly property string curKey: cur.lat + "," + cur.lon
-    property var w: sel === 0 ? root.wxData : (cache[curKey] ? cache[curKey].w : ({}))
-    readonly property bool addable: places.length < 6 && cfg.location && (cfg.location.lat !== 0 || cfg.location.lon !== 0)
+    property var w: root.wxData
     readonly property bool has: w.temp !== undefined
-    function load() {
-        err = ""
-        if (sel === 0) return
-        var c = cache[curKey]
-        if (c && Date.now() - c.t < 15 * 60 * 1000) return
-        loading = true; live.fetchPlace(cur.lat, cur.lon)
-    }
-    function pick(i) { sel = i; load() }
-    onPlacesChanged: if (sel >= places.length) pick(0)
-    Connections {
-        target: live
-        function onPlaceWeather(lat, lon, d) {
-            if (lat + "," + lon !== wp.curKey) return   // the user moved on
-            wp.loading = false
-            if (d.temp === undefined) { wp.err = wp.has ? root.t("Could not refresh. Showing the last data.") : root.t("Could not load the weather. Check Wi-Fi."); return }
-            var c = wp.cache; c[wp.curKey] = { w: d, t: Date.now() }; wp.cache = c
-            wp.err = ""
-        }
-    }
     // condition texts come from C++ (live.cpp weatherText):
     // t: "Clear"
     // t: "Mostly clear"
@@ -60,25 +28,15 @@ Item {
     // t: "Raining · dry from %1"
     // t: "Rain from %1"
     Header { id: wh; title: root.t("Weather") }
-    // place switcher (only when there are extra places)
-    Flow {
-        id: tabs
-        anchors.top: wh.bottom; anchors.topMargin: wp.places.length > 1 || wp.addable ? 6 : 0; width: 858; spacing: 10
-        Repeater {
-            model: wp.places.length > 1 ? wp.places : []
-            Btn { width: (858 - 20) / 3; height: 68; size: 26; label: modelData.name; filled: wp.sel === index; onClicked: wp.pick(index) }
-        }
-        Btn { visible: wp.addable; width: wp.places.length > 1 ? (858 - 20) / 3 : 200; height: 68; size: 26; label: wp.places.length > 1 ? "+" : root.t("+ Place"); onClicked: root.go("app:Settings#Region") }
-    }
     Text {
-        visible: !wp.has; anchors.top: tabs.bottom; anchors.topMargin: 40; width: 858; wrapMode: Text.WordWrap
-        text: wp.sel > 0 ? (wp.loading ? root.t("Loading…") : wp.err) : root.t("No weather yet. Set your location in Settings and connect to Wi-Fi.")
+        visible: !wp.has; anchors.top: wh.bottom; anchors.topMargin: 40; width: 858; wrapMode: Text.WordWrap
+        text: root.t("No weather yet. Set your location in Settings and connect to Wi-Fi.")
         font.family: root.serif; font.pixelSize: root.fs(40); color: "#555"
     }
     Row {
         id: nowRow
         visible: wp.has
-        anchors.top: tabs.bottom; anchors.topMargin: 10; spacing: 30
+        anchors.top: wh.bottom; anchors.topMargin: 10; spacing: 30
         Text { text: root.temp(wp.w.temp); font.family: root.serif; font.pixelSize: root.fs(170); font.weight: Font.DemiBold; height: 180
                color: wp.w.temp !== undefined ? root.tempColor(wp.w.temp) : "black" }
         Column {
@@ -88,11 +46,9 @@ Item {
             Caps { text: root.t("H %1   L %2", root.temp(wp.w.high), root.temp(wp.w.low)) + "   ↑ " + root.hm(wp.w.sunrise) + "   ↓ " + root.hm(wp.w.sunset); color: "#555" }
         }
     }
-    Text { id: errMsg; visible: wp.has && wp.sel > 0 && wp.err !== ""; anchors.top: nowRow.bottom; width: 858; height: visible ? 36 : 0; elide: Text.ElideRight
-           text: wp.err; font.family: root.serif; font.pixelSize: root.fs(24); color: root.accent }
     Item {
         id: rainBox
-        anchors.top: errMsg.bottom; anchors.topMargin: (wp.w.rain2h || []).length ? 24 : 0; width: 858; height: (wp.w.rain2h || []).length ? 230 : 0
+        anchors.top: nowRow.bottom; anchors.topMargin: (wp.w.rain2h || []).length ? 24 : 0; width: 858; height: (wp.w.rain2h || []).length ? 230 : 0
         visible: wp.has && (wp.w.rain2h || []).length > 0
         Rectangle { width: parent.width; height: 3; color: "black" }
         Caps { y: 14; text: root.t("RAIN · NEXT 2 HOURS") }

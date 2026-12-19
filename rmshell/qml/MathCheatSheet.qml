@@ -165,7 +165,7 @@ Item {
                     width: 858; height: rowH.height + fm.height + 26
                     Caps { id: rowH; x: 29; width: 800; text: modelData[0].toUpperCase(); color: root.blue; font.pixelSize: root.fs(18); font.letterSpacing: 2; wrapMode: Text.WordWrap }
                     Text { id: fm; x: 29; y: rowH.height + 6; width: 800; wrapMode: Text.WordWrap
-                           font.family: "DejaVu Sans"; font.pixelSize: 29; lineHeight: 1.15; text: modelData[1] }
+                           font.family: "Noto Sans"; font.pixelSize: 29; lineHeight: 1.15; text: modelData[1] }
                     Rectangle { x: 29; y: parent.height - 2; width: 800; height: 1; color: "#ddd" }
                 }
             }

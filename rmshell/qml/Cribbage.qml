@@ -1,6 +1,5 @@
 import QtQuick
 import "Cribbage.js" as C
-import "Resume.js" as R
 Item {
     id: cr
     width: 858; height: 1600
@@ -38,19 +37,7 @@ Item {
     }
     function holeX(i) { var row = Math.floor(i / 41), col = i % 41; if (row % 2 === 1) col = 40 - col; return 20 + col * 19.5 }
     function holeY(i) { return 22 + Math.floor(i / 41) * 40 }
-    function save() { sys.writeData("cribbage", JSON.stringify({ scores: scores, handNo: handNo, wins: wins, losses: losses,
-        hand: { dealt0: dealt0, dealt1: dealt1, keep: keep, crib: crib, cut: cut, peg: peg, picks: picks, counts: counts, cp: cp, countOpen: countOpen, compShow: compShow, dealer: dealer, phase: phase, msg: msg } })) }
-    // A hand in progress is picked up again where it was left (cards, crib, starter, pegging, counting step).
-    function restoreHand(o) {
-        var h = o && o.hand
-        if (!R.check(h, { dealt0: "array", dealt1: "array", keep: "array", crib: "array", picks: "array", counts: "array", cp: "number", countOpen: "boolean", compShow: "array", dealer: "number", phase: "number" })) return false
-        if (h.phase > 2 || h.keep.length !== 2 || (h.phase > 0 && !h.cut) || (h.phase === 1 && !h.peg) || (h.phase === 2 && !h.counts.length)) return false
-        bot.stop()
-        dealt0 = h.dealt0; dealt1 = h.dealt1; keep = h.keep; crib = h.crib; cut = h.cut || null; peg = h.peg || null; picks = h.picks; counts = h.counts; cp = h.cp
-        countOpen = h.countOpen; compShow = h.compShow; dealer = h.dealer; phase = h.phase; msg = h.msg || ""
-        if (phase === 1 && peg.turn === 1) bot.restart()
-        return true
-    }
+    function save() { sys.writeData("cribbage", JSON.stringify({ scores: scores, handNo: handNo, wins: wins, losses: losses })) }
 
     function deal() {
         var d = C.deck()
@@ -60,7 +47,6 @@ Item {
         countOpen = false; compShow = []; phase = 0
         msg = dealer === 0 ? root.t("You deal. Pick 2 cards to throw into the crib (it counts for you).")
                            : root.t("The computer deals. Pick 2 cards to throw into the crib (it counts for the computer).")
-        save()
     }
     function nextHand() { handNo++; dealer = handNo % 2 === 0 ? 1 : 0; deal(); save() }
     function newGame() { scores = [0, 0]; handNo = 0; dealer = 1; deal(); save() }   // same rule as nextHand: even hands, dealer 1
@@ -70,14 +56,12 @@ Item {
         else { losses++; msg = root.t("The computer wins the game this time. Try again!") }
         save()
     }
-    function togglePick(i) { togglePickIn(i); save() }
-    function togglePickIn(i) {
+    function togglePick(i) {
         var p = picks.slice(), k = p.indexOf(i)
         if (k >= 0) p.splice(k, 1); else if (p.length < 2) p.push(i)
         picks = p
     }
-    function throwCards() { throwCardsIn(); save() }
-    function throwCardsIn() {
+    function throwCards() {
         if (picks.length !== 2) return
         var mine = picks.map(function(i) { return dealt0[i] })
         var keep0 = dealt0.filter(function(c, i) { return picks.indexOf(i) < 0 })
@@ -106,8 +90,7 @@ Item {
         if (ev.last) t += " " + root.t("Last card: 1 point.")
         return t
     }
-    function playPeg(p, c) { playPegIn(p, c); save() }
-    function playPegIn(p, c) {
+    function playPeg(p, c) {
         var st = C.pegPlay(peg, p, c)
         peg = st
         scores = st.scores.slice()
@@ -134,8 +117,7 @@ Item {
         phase = 2; cp = 0; countOpen = true; compShow = keep[1]
         msg = root.t("Count the hands. The starter is %1.", cardName(cut))
     }
-    function addCount() { addCountIn(); save() }
-    function addCountIn() {
+    function addCount() {
         var k = counts[cp], sc = scores.slice()
         sc[k.owner] += k.res.total
         scores = sc
@@ -148,7 +130,6 @@ Item {
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("cribbage") || "null")
             if (o) { wins = o.wins || 0; losses = o.losses || 0; if (o.scores && Math.max(o.scores[0], o.scores[1]) < 121) { handNo = o.handNo || 0; scores = o.scores.slice(0, 2) } }
-            if (o && Math.max(scores[0], scores[1]) < 121 && restoreHand(o)) return
         } catch (e) {}
         dealer = handNo % 2 === 0 ? 1 : 0
         deal()
@@ -223,10 +204,10 @@ Item {
             Card { x: cr.cardX(index, cr.myCards.length); y: cr.phase === 0 && cr.picks.indexOf(index) >= 0 ? 0 : 24
                    rank: modelData.r; suit: modelData.s; s: 1.0
                    picked: cr.phase === 0 && cr.picks.indexOf(index) >= 0
-                   opacity: cr.phase === 1 && cr.legalMine.indexOf(cr.myCards[index]) < 0 ? 0.4 : 1
+                   opacity: cr.phase === 1 && cr.legalMine.indexOf(modelData) < 0 ? 0.4 : 1
                    MouseArea { anchors.fill: parent; onClicked: {
                        if (cr.phase === 0) cr.togglePick(index)
-                       else if (cr.phase === 1 && cr.legalMine.indexOf(cr.myCards[index]) >= 0) cr.playPeg(0, cr.myCards[index]) } } } }
+                       else if (cr.phase === 1 && cr.legalMine.indexOf(modelData) >= 0) cr.playPeg(0, modelData) } } } }
     }
     Caps { anchors.top: myRow.bottom; anchors.topMargin: 4; anchors.horizontalCenter: parent.horizontalCenter; color: "#555"
            text: cr.phase === 0 ? root.t("TAP 2 CARDS TO THROW THEM INTO THE CRIB") : (cr.phase === 1 ? (cr.peg && cr.peg.turn !== 0 ? root.t("THE COMPUTER IS PLAYING…") : (cr.legalMine.length ? root.t("TAP A CARD TO PLAY IT") : root.t("NO CARD FITS"))) : "") }

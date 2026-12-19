@@ -17,16 +17,12 @@ Item {
         Column {
             id: qcol
             x: 32; y: 32; width: parent.width - 64; spacing: 22
-            // clock, then the status on its own line (side by side they collided in 12-hour time or with large text)
-            Column {
-                width: parent.width; spacing: 4
-                Text { width: parent.width; text: root.clock(root.now); font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold
-                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: 28 }
-                Text { width: parent.width; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                       text: root.caps([sys.battery >= 0 ? (sys.charging ? root.t("%1% charging", sys.battery) : sys.battery + "%") : "",
-                                        sys.marker >= 0 ? root.t("Marker %1%", sys.marker) : "",
-                                        quick.wifi ? (sys.wifiName ? root.t("Wi-Fi %1", sys.wifiName) : root.t(sys.network)) : root.t("Wi-Fi off")]
-                                       .filter(function (p) { return p !== "" }).join("  ·  "))
+            Item {
+                width: parent.width; height: 60
+                Text { anchors.verticalCenter: parent.verticalCenter; text: root.clock(root.now); font.family: root.serif; font.pixelSize: root.fs(54); font.weight: Font.DemiBold }
+                Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter
+                       text: root.caps((sys.battery >= 0 ? (sys.charging ? root.t("%1% charging", sys.battery) : sys.battery + "%") : "")
+                                     + (sys.marker >= 0 ? "  ·  " + root.t("Marker %1%", sys.marker) : "") + "  ·  " + (quick.wifi ? (sys.wifiName ? root.t("Wi-Fi %1", sys.wifiName) : root.t(sys.network)) : root.t("Wi-Fi off")))
                        font.family: root.sans; font.pixelSize: root.fs(20); font.weight: Font.Bold; font.letterSpacing: 2 }
             }
             // front light

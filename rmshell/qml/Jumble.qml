@@ -1,6 +1,5 @@
 import QtQuick
 import "Jumble.js" as J
-import "GameSave.js" as GS
 Item {
     id: jb
     property var words: []          // the six target words of this round
@@ -33,30 +32,15 @@ Item {
     readonly property string answer: picked.map(function(i) { return scr[i] }).join("")
 
     function save() { sys.writeData("jumble", JSON.stringify({ best: best, rounds: rounds })) }
-    // the round in progress (the six words, where you are, the tiles), saved after every move; "" once the round is over
-    function saveGame() {
-        sys.writeData("jumble_game", over || !words.length ? "" : JSON.stringify({ lang: root.wordLang, words: words, at: at, scr: scr, picked: picked, results: results, score: score,
-            hinted: hinted, hints: hints, hintKey: hintKey, msg: msg }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("jumble_game"), function(o) { if ((o.lang || "en") !== root.wordLang || !GS.isArr(o.words, 6) || !o.words.every(function(w) { return typeof w === "string" && w.length > 0 })) return false
-            if (!GS.isInt(o.at, 0, 5) || !GS.isArr(o.scr, o.words[o.at].length) || !GS.isArr(o.picked) || o.picked.length > o.scr.length || !GS.isArr(o.results, o.at)) return false
-            return o.picked.every(function(i, k) { return GS.isInt(i, 0, o.scr.length - 1) && o.picked.indexOf(i) === k }) })
-        if (!o) return false
-        words = o.words; at = o.at; scr = o.scr; picked = o.picked; results = o.results; score = o.score || 0
-        hinted = !!o.hinted; hints = o.hints || 0; hintKey = o.hintKey || ""; over = false; clearHint()
-        msg = typeof o.msg === "string" && o.msg ? o.msg : "Tap the letters in order to spell the word"
-        return true
-    }
     function scramble() { scr = J.scramble(cw, Math.random); picked = []; clearHint() }
     function newRound() {
-        words = J.pick(6, Math.random, root.wordLang === "fr" ? J.BANK_FR : J.BANK); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
-        msg = "Tap the letters in order to spell the word"; scramble(); saveGame()
+        words = J.pick(6, Math.random); at = 0; score = 0; results = []; over = false; hints = 0; hintKey = ""; hinted = false
+        msg = "Tap the letters in order to spell the word"; scramble()
     }
     function advance() {
         at++
         if (at >= words.length) {
-            over = true; rounds++; if (score > best) best = score; save(); saveGame(); return
+            over = true; rounds++; if (score > best) best = score; save(); return
         }
         hinted = false; scramble()
     }
@@ -74,15 +58,14 @@ Item {
                 msg = "Not quite. Tap a letter in the answer to remove it, or Clear"
             }
         }
-        saveGame()
     }
     function untap(k) {
         if (over || k >= picked.length) return
         clearHint()
-        var p = picked.slice(); p.splice(k, 1); picked = p; msg = ""; saveGame()
+        var p = picked.slice(); p.splice(k, 1); picked = p; msg = ""
     }
-    function clear() { if (!over) { picked = []; msg = ""; clearHint(); saveGame() } }
-    function shuffle() { if (!over) { scramble(); msg = "Reshuffled"; saveGame() } }
+    function clear() { if (!over) { picked = []; msg = ""; clearHint() } }
+    function shuffle() { if (!over) { scramble(); msg = "Reshuffled" } }
     function clearHint() { hintTile = -1; hintSlot = -1; hintT.stop() }
     function hint() {
         if (over) return
@@ -95,19 +78,17 @@ Item {
         hintSlot = h.slot; hintTile = h.wrong ? -1 : h.tile; hintT.restart()
         msg = (h.wrong ? "Letter " + (h.slot + 1) + " is wrong. Tap it to take it out" : "Next letter: " + h.letter.toUpperCase())
             + (first ? " · solving now scores 5" : "")
-        saveGame()
     }
     Timer { id: hintT; interval: 8000; onTriggered: { jb.clearHint(); jb.msg = "" } }
     function skip() {
         if (over) return
         results = results.concat([0]); msg = "Skipped: the word was " + cw.toUpperCase()
         advance()
-        saveGame()
     }
 
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("jumble") || "null"); if (o) { best = o.best || 0; rounds = o.rounds || 0 } } catch (e) {}
-        if (!restoreGame()) newRound()
+        newRound()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
     }
 

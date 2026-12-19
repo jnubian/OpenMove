@@ -129,7 +129,7 @@ Item {
                     anchors.centerIn: parent; width: 80; height: 80; radius: 40
                     color: cell.p.toLowerCase() === "w" ? "white" : "#1c1c1c"
                     border.width: 4; border.color: "black"
-                    Text { anchors.centerIn: parent; visible: C.isKing(cell.p); text: "♛"; font.family: "DejaVu Sans"; font.pixelSize: 46
+                    Text { anchors.centerIn: parent; visible: C.isKing(cell.p); text: "♛"; font.family: "Noto Sans"; font.pixelSize: 46
                            color: cell.p === "W" ? root.amber : "#f2c200" }
                 }
                 Rectangle { visible: cell.isTarget; anchors.centerIn: parent; width: 30; height: 30; radius: 15; color: root.green }

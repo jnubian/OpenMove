@@ -61,7 +61,7 @@ Item {
         Repeater { model: Pa.COLORS.length
             Rectangle { width: 138; height: 72; color: Pa.COLORS[index]; radius: 10
                 border.width: pa.colorIdx === index && pa.tool !== 2 ? 7 : 2; border.color: pa.colorIdx === index && pa.tool !== 2 ? "#1f5fbf" : "black"
-                Text { visible: pa.colorIdx === index && pa.tool !== 2; anchors.centerIn: parent; text: "✓"; font.family: "DejaVu Sans"; font.pixelSize: 36; color: index < 3 || index === 5 || index === 7 || index === 8 ? "white" : "black" }
+                Text { visible: pa.colorIdx === index && pa.tool !== 2; anchors.centerIn: parent; text: "✓"; font.family: "Noto Sans"; font.pixelSize: 36; color: index < 3 || index === 5 || index === 7 || index === 8 ? "white" : "black" }
                 MouseArea { anchors.fill: parent; onClicked: { pa.colorIdx = index; if (pa.tool === 2) pa.tool = 0; pa.persist() } } } }
     }
     Column {

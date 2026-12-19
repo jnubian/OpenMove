@@ -1,8 +1,4 @@
 import QtQuick
-import "../.."
-import "../../CalendarLib.js" as CL
-import "../../HabitsLib.js" as HL
-import "../../RemindersLib.js" as RL
 Item {
     id: page
     anchors.fill: parent
@@ -51,7 +47,7 @@ Item {
         id: clk
         x: 34; y: 78; width: 886; height: 300
         text: root.clock(root.now)
-        font.family: page.hf; font.pixelSize: root.fs(290, true); color: page.ink
+        font.family: page.hf; font.pixelSize: root.fs(290); color: page.ink
         fontSizeMode: Text.HorizontalFit; minimumPixelSize: 120
         verticalAlignment: Text.AlignVCenter
     }
@@ -123,169 +119,27 @@ Item {
         }
     }
 
-    // ── information panels: root.homeTop and root.homeBottom (models falls back to headlines, nearby112 to today) ──
-    readonly property bool lightOn: sys.light >= 0
-    readonly property real zy: lightOn ? 1224 : 1140
-    readonly property string topMode: root.homeTop === "none" ? "" : root.homeTop === "forecast" || root.homeTop === "notebooks" ? root.homeTop : "headlines"
-    readonly property string botMode: root.homeBottom === "none" ? "" : root.homeBottom === "notebooks" ? "notebooks" : "today"
-    readonly property real zh: 1584 - zy
-    readonly property int nPanels: (topMode !== "" ? 1 : 0) + (botMode !== "" ? 1 : 0)
-
-    component Pn: Item {
-        id: pn
-        property string mode: "headlines"
-        property int seed: 0                       // colour offset, so the two panels differ
-        readonly property bool headOn: mode !== "today" || root.setting("home.todayHeader", true)
-        readonly property real hdrH: headOn ? 48 : 14
-        readonly property real ch: height - hdrH   // content height under the heading
-        readonly property bool compact: ch < 200
-        readonly property string title: mode === "headlines" ? root.t("NEWS") : mode === "forecast" ? root.t("THIS WEEK")
-                                      : mode === "notebooks" ? root.t("NOTEBOOKS") : root.t("TODAY")
-        Rectangle { width: parent.width; height: 8; color: page.ink }
-        Rectangle { visible: pn.headOn; x: 40; y: 15; width: 22; height: 22; color: page.cols[pn.seed % 4] }
-        Text { visible: pn.headOn; x: 74; y: 10; text: pn.title; font.family: page.hf; font.pixelSize: root.fs(28); color: page.ink }
-        Text { visible: pn.headOn; anchors.right: parent.right; anchors.rightMargin: 40; y: 20; font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
-               text: pn.mode === "headlines" ? (sys.newsUpdated ? root.t("UPDATED %1", sys.newsUpdated) : "")
-                   : pn.mode === "forecast" ? root.caps(sys.config.location ? (sys.config.location.name || "") : "")
-                   : pn.mode === "notebooks" ? root.t("OPEN ALL ›") : root.caps(root.fullDate(root.now)) }
-        MouseArea { x: 0; y: 0; width: parent.width; height: 50
-                    onClicked: pn.mode === "notebooks" ? sys.openNotebooks() : pn.mode === "forecast" ? root.go("weather") : pn.mode === "today" ? root.go("app:Quotes") : root.go("news") }
-
-        // headlines: numbered blocks, as many whole rows as fit
-        Column {
-            visible: pn.mode === "headlines"; x: 40; y: 48
-            Repeater {
-                model: pn.mode === "headlines" ? root.newsData.slice(0, Math.min(5, Math.floor(pn.ch / 66))) : []
-                Item {
-                    width: 874; height: 66
-                    Rectangle { width: 66; height: 66; color: page.cols[(index + pn.seed) % 4]
-                        Text { anchors.centerIn: parent; text: index + 1; font.family: page.hf; font.pixelSize: root.fs(40); color: page.colText[(index + pn.seed) % 4] } }
-                    Text { x: 84; width: parent.width - 84; height: parent.height; verticalAlignment: Text.AlignVCenter
-                           wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
-                           text: modelData.title; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Black; color: page.ink }
-                    MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
-                }
+    // ── headlines ──
+    Rectangle { x: 0; y: 1224; width: parent.width; height: 8; color: page.ink }
+    Text { x: 40; y: 1244; text: root.t("NEWS"); font.family: page.hf; font.pixelSize: root.fs(30); color: page.ink }
+    Text { anchors.right: parent.right; anchors.rightMargin: 40; y: 1252; text: sys.newsUpdated ? root.t("UPDATED %1", sys.newsUpdated) : ""
+           font.family: root.sans; font.pixelSize: root.fs(19); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555" }
+    Column {
+        x: 40; y: 1296; spacing: 0
+        Repeater {
+            model: root.newsData.slice(0, 4)
+            Item {
+                width: 874; height: 66
+                Rectangle { y: 0; width: 66; height: 66; color: page.cols[index % 4]
+                    Text { anchors.centerIn: parent; text: index + 1; font.family: page.hf; font.pixelSize: root.fs(40); color: page.colText[index % 4] } }
+                Text { x: 84; width: parent.width - 84; height: parent.height; verticalAlignment: Text.AlignVCenter
+                       wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; lineHeight: 0.95
+                       text: modelData.title; font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Black; color: page.ink }
+                MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
             }
-        }
-        Text { visible: pn.mode === "headlines" && root.newsData.length === 0; x: 40; y: 66; text: root.t("NO HEADLINES YET"); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: "#555" }
-
-        // forecast: seven colour blocks
-        Row {
-            visible: pn.mode === "forecast"; x: 40; y: 48
-            Repeater {
-                model: pn.mode === "forecast" ? (root.wxData.daily || []).slice(0, 7) : []
-                Rectangle {
-                    width: 874 / 7; height: Math.min(pn.ch, 230)
-                    color: index === 0 ? page.red : page.cols[1 + (index % 3)]
-                    readonly property color fg: index === 0 || index % 3 === 2 || index % 3 === 0 ? "white" : page.ink
-                    readonly property date d: new Date(modelData.date + "T12:00:00")
-                    Column {
-                        anchors.centerIn: parent; spacing: 2; width: parent.width
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: index === 0 ? root.t("TODAY") : root.caps(root.fmtDate(parent.parent.d, "ddd"))
-                               font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Black; font.letterSpacing: 2; color: parent.parent.fg }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.high); font.family: page.hf; font.pixelSize: root.fs(40); color: parent.parent.fg }
-                        Text { visible: !pn.compact; width: parent.width; horizontalAlignment: Text.AlignHCenter; text: root.temp(modelData.low); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: parent.parent.fg; opacity: 0.85 }
-                        Text { visible: !pn.compact; width: parent.width - 8; x: 4; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight
-                               text: root.t(modelData.text || ""); font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; color: parent.parent.fg }
-                        Text { width: parent.width; horizontalAlignment: Text.AlignHCenter; font.family: root.sans; font.pixelSize: root.fs(pn.compact ? 20 : 19); font.weight: pn.compact ? Font.Bold : Font.Black; color: parent.parent.fg
-                               text: pn.compact ? root.temp(modelData.low) + "  " + modelData.rain + "%" : modelData.rain + "%" }
-                    }
-                }
-            }
-        }
-
-        // notebooks: four cards, thumbnail over the name
-        Row {
-            id: nbRow
-            visible: pn.mode === "notebooks"; x: 40; y: 52; spacing: 10
-            readonly property var docs: pn.mode === "notebooks" ? sys.recentDocuments(4) : []
-            readonly property real nameH: pn.compact ? 26 : 56
-            Repeater {
-                model: nbRow.docs
-                Item {
-                    width: 211; height: pn.ch - 8
-                    Rectangle { width: parent.width; height: parent.height - nbRow.nameH - 4; color: "white"; border.width: 3; border.color: page.ink
-                        Image { anchors.fill: parent; anchors.margins: 3; fillMode: Image.PreserveAspectFit; asynchronous: true; cache: true; sourceSize: Qt.size(211, 300)
-                                source: modelData.thumb ? "file://" + modelData.thumb : "" }
-                        Text { visible: !modelData.thumb; anchors.centerIn: parent; text: root.caps(root.t(modelData.type || "notes")); font.family: root.sans
-                               font.pixelSize: root.fs(18); font.weight: Font.Black; font.letterSpacing: 3; color: "#555" }
-                        Rectangle { anchors.right: parent.right; anchors.bottom: parent.bottom; width: pgT.width + 14; height: 28; color: page.cols[(index + pn.seed) % 4]
-                            Text { id: pgT; anchors.centerIn: parent; text: modelData.pages; font.family: page.hf; font.pixelSize: root.fs(18); color: page.colText[(index + pn.seed) % 4] } } }
-                    Text { y: parent.height - nbRow.nameH; width: parent.width; height: nbRow.nameH; verticalAlignment: Text.AlignVCenter; wrapMode: Text.WordWrap; maximumLineCount: pn.compact ? 1 : 2; elide: Text.ElideRight; lineHeight: 0.9
-                           text: modelData.name; font.family: root.sans; font.pixelSize: root.fs(pn.compact ? 20 : 22); font.weight: Font.Black; color: page.ink }
-                    MouseArea { anchors.fill: parent; onClicked: sys.openDocument(modelData.id) }
-                }
-            }
-        }
-        Text { visible: pn.mode === "notebooks" && nbRow.docs.length === 0; x: 40; y: 66; width: 874; wrapMode: Text.WordWrap
-               text: root.t("No notebooks yet. Tap the heading to open the reMarkable app."); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: "#555" }
-
-        // today: holiday, shopping, events, habits; the quote is pinned at the bottom, rows that don't fit are dropped
-        Item {
-            id: td
-            visible: pn.mode === "today"; x: 40; y: pn.hdrH; width: 874; height: pn.ch
-            readonly property var tick: root.now
-            readonly property var nextHol: root.nextHoliday(root.now)
-            readonly property var shop: { var t = tick; try { return Object.keys(JSON.parse(sys.readData("shopping") || "{}")) } catch (e) { return [] } }
-            readonly property var nextEv: { var t = tick; return CL.next(CL.parse(sys.readData("calendar")), root.now, 30) }
-            readonly property int habitsDone: { var t = tick; return HL.doneCount(sys.readData("habits_list"), sys.readData("habits"), root.fmtDate(root.now, "yyyy-MM-dd")) }
-            readonly property var rem: { var t = tick; return RL.next(sys.readData("reminders"), root.now.getTime(), 3) }
-            QuoteOfDay { id: qod }
-            readonly property var q: qod.q
-            readonly property bool quoteOn: root.setting("home.todayQuote", true)
-            readonly property int cols: pn.compact ? 2 : 1
-            readonly property real cellW: width / cols
-            readonly property real rowH: 36
-            readonly property int qPx: pn.compact ? 22 : 24
-            readonly property var want: [root.setting("home.todayHoliday", true) && !!nextHol, root.setting("home.todayShopping", true),
-                                         root.setting("home.todayEvents", true) && !!nextEv, root.setting("home.todayHabits", true), root.setting("home.todayReminders", true) && rem.length > 0]
-            readonly property int nWant: want.filter(function (w) { return w }).length
-            function shown(i) { var r = 0; for (var j = 0; j < i; j++) if (want[j]) r++; return want[i] && r < fits }
-            Text { id: qaM; visible: false; text: "Ag"; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold }
-            function avail(lines) { return height - lines * rowH - qaM.implicitHeight - 12 }
-            readonly property int fitLines: { if (!quoteOn) return Math.max(0, Math.floor(height / rowH))
-                                              for (var l = Math.ceil(nWant / cols); l > 0; l--) if (avail(l) >= qText.needH) return l
-                                              return 0 }
-            readonly property int fits: fitLines * cols
-            Flow {
-                width: parent.width
-                Repeater {
-                    model: 5
-                    Item {
-                        visible: td.shown(index); width: visible ? td.cellW : 0; height: visible ? td.rowH : 0
-                        Rectangle { y: 3; width: 112; height: 30; color: page.cols[(index + pn.seed) % 4]
-                            Text { anchors.centerIn: parent; width: parent.width - 8; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 11
-                                   text: [root.t("HOLIDAY"), root.t("SHOPPING"), root.t("EVENTS"), root.t("HABITS"), root.t("REMINDERS")][index]
-                                   font.family: root.sans; font.pixelSize: root.fs(16); font.weight: Font.Black; font.letterSpacing: 1.5; color: page.colText[(index + pn.seed) % 4] } }
-                        Text { x: 124; width: parent.width - 124 - (td.cols > 1 ? 10 : 0); height: td.rowH; verticalAlignment: Text.AlignVCenter; elide: Text.ElideRight
-                               font.family: root.sans; font.pixelSize: root.fs(pn.compact ? 22 : 26); font.weight: Font.Bold; color: page.ink
-                               text: index === 0 ? (td.nextHol ? td.nextHol[1] + "  ·  " + root.t(td.nextHol[2]) : "")
-                                   : index === 1 ? (td.shop.length ? root.t("%1 to buy: %2", td.shop.length, td.shop.join(", ")) : root.t("Nothing on the list"))
-                                   : index === 2 ? (td.nextEv ? (td.nextEv.days === 0 ? "" : root.fmtDate(td.nextEv.date, "ddd d") + ": ") + CL.line(td.nextEv.evs) : "")
-                                   : index === 3 ? root.t("%1 done today", td.habitsDone)
-                                   : RL.summary(td.rem, root.now.getTime(), root.t, root.fmtDate, root.clock24) }
-                    }
-                }
-            }
-            Column {
-                id: qBox; anchors.bottom: parent.bottom; width: parent.width; spacing: 2; visible: td.quoteOn
-                QuoteFit { id: qText; width: parent.width; maxH: td.avail(td.fitLines); lineHeight: 0.95; italic: false; family: root.sans; size: td.qPx; weight: Font.Black; color: page.ink; text: "“" + td.q.t + "”" }
-                Text { width: parent.width; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(18); font.weight: Font.Bold; font.letterSpacing: 2; color: "#555"
-                       text: root.caps([td.q.a, td.q.b].filter(function (x) { return x }).join("  ·  ")) }
-            }
-            MouseArea { anchors.fill: parent; z: -1; onClicked: root.go("app:Quotes") }
         }
     }
-    Pn { visible: page.topMode !== ""; mode: page.topMode; seed: 0; x: 0; y: page.zy; width: 954; height: page.nPanels === 2 ? page.zh / 2 : page.zh }
-    Pn { visible: page.botMode !== ""; mode: page.botMode; seed: 1; x: 0; y: page.topMode === "" ? page.zy : page.zy + page.zh / 2; width: 954; height: page.nPanels === 2 ? page.zh / 2 : page.zh }
-    Item {                                           // no panels chosen: a small composition instead
-        visible: page.nPanels === 0; y: page.zy; width: parent.width; height: page.zh
-        Rectangle { x: 0; y: 0; width: parent.width; height: 8; color: page.ink }
-        Rectangle { x: 60; y: 80; width: 150; height: 150; radius: 75; color: page.red }
-        Rectangle { x: 250; y: 80; width: 150; height: 150; color: page.yellow }
-        Shape { kind: "tri"; fill: page.blue; x: 440; y: 80; width: 150; height: 150 }
-        Shape { kind: "quarter"; fill: page.ink; x: 630; y: 80; width: 150; height: 150 }
-    }
+    Text { x: 40; y: 1300; visible: root.newsData.length === 0; text: root.t("NO HEADLINES YET"); font.family: root.sans; font.pixelSize: root.fs(24); font.weight: Font.Bold; color: "#555" }
 
     // ── bottom: all apps ──
     Rectangle { x: 0; y: 1584; width: parent.width; height: 112; color: page.ink }

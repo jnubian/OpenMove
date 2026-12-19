@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsGames.js" as HG
-import "GameSave.js" as GS
 Item {
     id: hn
     property int n: 4
@@ -20,24 +19,10 @@ Item {
         if (solved) return
         var m = HG.hanoiMove(pegs, 2)
         if (!m) return
-        hintFrom = m.from; hintTo = m.to; hints++; hintTimer.restart(); saveGame()
+        hintFrom = m.from; hintTo = m.to; hints++; hintTimer.restart()
         hintText = root.t("Move disk %1 from %2 to %3", m.disk, "ABC".charAt(m.from), "ABC".charAt(m.to))
     }
-    // the towers in progress, saved after every move; "" once solved
-    function saveGame() {
-        sys.writeData("hanoi_game", solved ? "" : JSON.stringify({ n: n, pegs: pegs, moves: moves, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("hanoi_game"), function(o) { if (!GS.isInt(o.n, 3, 8) || !GS.isArr(o.pegs, 3) || o.pegs[2].length === o.n) return false
-            var seen = {}, tot = 0
-            for (var p = 0; p < 3; p++) { if (!GS.isArr(o.pegs[p])) return false
-                for (var i = 0; i < o.pegs[p].length; i++) { var d = o.pegs[p][i]; if (!GS.isInt(d, 1, o.n) || seen[d] || (i > 0 && d > o.pegs[p][i - 1])) return false; seen[d] = true; tot++ } }
-            return tot === o.n })
-        if (!o) return false
-        n = o.n; pegs = o.pegs; moves = o.moves || 0; hints = o.hints || 0; sel = -1; clearHint()
-        return true
-    }
-    function reset() { clearHint(); hints = 0; var a = []; for (var i = n; i >= 1; i--) a.push(i); pegs = [a, [], []]; sel = -1; moves = 0; saveGame() }
+    function reset() { clearHint(); hints = 0; var a = []; for (var i = n; i >= 1; i--) a.push(i); pegs = [a, [], []]; sel = -1; moves = 0 }
     function tap(p) {
         if (solved) return
         clearHint()
@@ -49,10 +34,9 @@ Item {
         np[p].push(np[sel].pop()); pegs = np; sel = -1; moves++
         if (solved) { var o = JSON.parse(JSON.stringify(best)), k = String(n)
             if (!o[k] || moves < o[k]) { o[k] = moves; best = o; sys.writeData("hanoi", JSON.stringify(o)) } }
-        saveGame()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: hn.clearHint() }
-    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("hanoi") || "{}") } catch (e) {} if (!restoreGame()) reset() }
+    Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint); try { best = JSON.parse(sys.readData("hanoi") || "{}") } catch (e) {} reset() }
     AppHeader { id: hd; title: root.t("Tower of Hanoi"); note: root.t("%1 MOVES", hn.moves) }
     Rectangle { id: box; anchors.top: hd.bottom; anchors.topMargin: 40; width: 858; height: 760; radius: 20; color: "white"; border.color: "black"; border.width: 4
         Repeater { model: 3

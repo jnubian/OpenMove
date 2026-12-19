@@ -38,7 +38,7 @@ Item {
         else if (solved) note = ""
         if (solved && !was) { var s = JSON.parse(JSON.stringify(stats)); s[n] = (s[n] || 0) + 1; stats = s }
     }
-    function save() { sys.writeData("bridges", JSON.stringify({ n: n, puz: puz, br: br, hist: hist, hints: hints, stats: stats })) }
+    function save() { sys.writeData("bridges", JSON.stringify({ n: n, puz: puz, br: br, stats: stats })) }
     function load() {
         try {
             var o = JSON.parse(sys.readData("bridges") || "null")
@@ -46,7 +46,6 @@ Item {
             if (o && o.puz && o.puz.islands) {
                 n = o.n; puz = o.puz; edges = B.edgesOf(puz.islands, n)
                 br = o.br && o.br.length === edges.length ? o.br : edges.map(function() { return 0 })
-                hist = Array.isArray(o.hist) ? o.hist.filter(function(h) { return Array.isArray(h) && h.length === edges.length }) : []; hints = o.hints || 0
                 var st = stats; refresh(); stats = st; return
             }
         } catch (e) {}
@@ -86,7 +85,7 @@ Item {
     function hint() {                  // marks the two islands and the line between them, and says why
         if (solved) return
         var h = HL.bridges(puz.islands, edges, br, puz.sol, B.crossings(edges))
-        if (!hintText && h.kind !== "none") { hints++; save() }
+        if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintEdge = h.edge === undefined ? -1 : h.edge; hintText = root.t(h.text)
         hintTimer.restart()
     }

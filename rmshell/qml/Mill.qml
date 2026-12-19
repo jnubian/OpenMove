@@ -39,8 +39,8 @@ Item {
         var cx = [o, 3, mx, mx, mx, 3, o, o][k]; return mg + cx * step }
     function py(i) { var r = Math.floor(i / 8), k = i % 8, o = r, mx = 6 - r
         var cy = [o, o, o, 3, mx, mx, mx, 3][k]; return mg + cy * step }
-    function save() { sys.writeData("mill", JSON.stringify({ rec: rec, level: level, game: winner < 0 ? { s: s, last: last, hints: hints } : null })) }
-    function reset() { ai.stop(); s = M.newState(); sel = -1; pend = []; last = -1; winner = -1; legal = M.moves(s); msg = root.t("Place a piece on any empty point"); hints = 0; clearHint(); save() }
+    function save() { sys.writeData("mill", JSON.stringify({ rec: rec, level: level })) }
+    function reset() { s = M.newState(); sel = -1; pend = []; last = -1; winner = -1; legal = M.moves(s); msg = root.t("Place a piece on any empty point"); hints = 0; clearHint() }
     function phaseText(p) {
         if (s.h[p] > 0) return root.t("%1 to place", s.h[p])
         return M.count(s, p) === 3 ? root.t("flying") : root.t("moving") }
@@ -58,7 +58,7 @@ Item {
               : r === 1 ? (few ? root.t("Tablet wins — fewer than three pieces left") : root.t("Tablet wins — no legal move")) : root.t("Draw")
         } else if (s.t === 0) {
             t += " · " + (s.h[0] > 0 ? root.t("place a piece") : sel < 0 && M.flying(s, 0) ? root.t("you may fly anywhere") : root.t("move a piece")) }
-        msg = t; save()
+        msg = t
         if (winner < 0 && s.t === 1) { msg = root.t("Tablet is thinking…"); ai.start() }
     }
     function tap(i) {
@@ -79,13 +79,7 @@ Item {
     Timer { id: ai; interval: 600; onTriggered: { if (ml.winner >= 0 || ml.s.t !== 1) return
         ml.commit(M.bestMove(ml.s, ml.depths[ml.level], ml.budget[ml.level])) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var d = JSON.parse(sys.readData("mill") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level
-            var g = d.game
-            if (g && g.s && g.s.g && g.s.g.length === 24 && g.s.h) {      // resume the game in progress
-                s = g.s; last = g.last >= 0 ? g.last : -1; hints = g.hints || 0; sel = -1; pend = []; legal = M.moves(s)
-                if (s.t === 1) { msg = root.t("Tablet is thinking…"); ai.start() }
-                else msg = s.h[0] > 0 ? root.t("Place a piece on any empty point") : root.t("move a piece")
-            } } catch (e) {} }
+        try { var d = JSON.parse(sys.readData("mill") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
     AppHeader { id: hd; title: root.t("Mill"); note: root.t("W %1 · L %2 · D %3", ml.rec[0], ml.rec[1], ml.rec[2]) + (ml.hints > 0 && ml.winner === 0 ? " · " + (ml.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ml.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter

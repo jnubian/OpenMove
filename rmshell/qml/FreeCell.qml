@@ -37,7 +37,7 @@ Item {
         onTriggered: fc.stuck = !(fc.won) && ST.freecell({ tab: fc.tab, cells: fc.cells, found: fc.found }).stuck }
     readonly property bool won: found.every(function(f) { return f.length === 13 })
     function red(c) { return c.s === 1 || c.s === 2 }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves, undo: undoStack })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("freecell", JSON.stringify({ tab: tab, cells: cells, found: found, moves: moves })) }
     function newGame() { hints = 0; var d = C.deck(1), t = [[], [], [], [], [], [], [], []]; for (var i = 0; i < 52; i++) t[i % 8].push(d[i])
                          tab = t; cells = [null, null, null, null]; found = [[], [], [], []]; sel = null; undoStack = []; moves = 0; save() }
     property bool batch: false
@@ -68,7 +68,7 @@ Item {
         if (i >= 0 && seq(c, i)) sel = { src: "tab", col: c, idx: i }; else { sel = null; if (i >= 0) { hint = root.t("That isn't an ordered run"); hintT.restart() } }
     }
     Timer { id: hintT; interval: 3500; onTriggered: fc.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("freecell") || "null"); if (o && o.tab) { tab = o.tab; cells = o.cells; found = o.found; moves = o.moves } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("FreeCell"); note: fc.won ? root.t("SOLVED IN %1", fc.moves) + fc.hintNote : fc.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", fc.moves) }
     Row { id: topRow; anchors.top: hd.bottom; anchors.topMargin: 10; spacing: 6
@@ -85,7 +85,7 @@ Item {
         Repeater { model: 4
             Item { width: 102; height: 143
                 Rectangle { anchors.fill: parent; radius: 10; color: "transparent"; border.color: "#bbb"; border.width: 3
-                    Text { anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]; font.family: "DejaVu Sans"; font.pixelSize: 56; color: "#ccc" } }
+                    Text { anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]; font.family: "Noto Sans"; font.pixelSize: 56; color: "#ccc" } }
                 Card { visible: fc.found[index].length > 0; readonly property var c: fc.found[index][fc.found[index].length - 1]; rank: c ? c.r : 1; suit: c ? c.s : 0; s: 0.85 }
                 Rectangle { visible: fc.hm !== null && fc.hm.to !== null && fc.hm.to.k === "found" && fc.hm.to.f === index; anchors.fill: parent; anchors.margins: -5; radius: 12; color: "transparent"; border.width: 5; border.color: root.accent }
                 MouseArea { anchors.fill: parent; onClicked: if (fc.sel) { if (!fc.toFound()) fc.sel = null } } } } }

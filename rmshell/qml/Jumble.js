@@ -13,20 +13,6 @@ var BANK = ["apple", "bridge", "planet", "garden", "window", "castle", "pencil",
 "lobster", "mustard", "nectar", "octopus", "penguin", "rooster", "squirrel", "trumpet", "vanilla", "weather",
 "cabbage", "morning", "evening", "bicycle", "compass", "dentist", "hamster", "lizard", "medal", "shovel"]
 
-// French bank (no accents), used when the word games are in French.
-var BANK_FR = ["pomme", "banane", "cerise", "citron", "poire", "fraise", "orange", "tomate", "carotte", "salade", "fromage",
-"biscuit", "chocolat", "baguette", "soupe", "bonbon", "cuisine", "jardin", "montagne", "nuage", "orage", "soleil",
-"ocean", "plage", "sable", "rocher", "fleuve", "prairie", "ruisseau", "lapin", "cheval", "poisson", "oiseau",
-"renard", "dauphin", "tortue", "girafe", "singe", "mouton", "canard", "souris", "abeille", "fourmi", "chenille",
-"papillon", "escargot", "hibou", "loutre", "maison", "bureau", "chaise", "armoire", "miroir", "tableau", "tapis",
-"rideau", "escalier", "plafond", "balcon", "lampe", "bougie", "valise", "lunettes", "crayon", "stylo", "cahier",
-"cartable", "assiette", "couteau", "marteau", "bateau", "avion", "voiture", "camion", "train", "tracteur", "fusee",
-"village", "marche", "musique", "guitare", "violon", "piano", "tambour", "danse", "peinture", "dessin", "histoire",
-"voyage", "vacances", "cadeau", "famille", "enfant", "voisin", "docteur", "pompier", "facteur", "pirate", "sorcier",
-"dragon", "tresor", "aventure", "mystere", "lanterne", "horloge", "montre", "ballon", "football", "tennis", "rugby",
-"natation", "velo", "vitrine", "fontaine", "cascade", "volcan", "glacier", "desert", "savane", "tempete", "rosee",
-"neige", "verger", "moulin", "clocher", "chapeau", "manteau"]
-
 // Random permutation of the letters of w that is not w itself (w must have at least two distinct letters).
 function scramble(w, rnd) {
     var a = w.split("")
@@ -40,8 +26,8 @@ function scramble(w, rnd) {
 }
 
 // n distinct random words from the bank.
-function pick(n, rnd, bank) {
-    var pool = (bank || BANK).slice(), out = []
+function pick(n, rnd) {
+    var pool = BANK.slice(), out = []
     while (out.length < n && pool.length) {
         var k = Math.floor(rnd() * pool.length)
         out.push(pool[k]); pool.splice(k, 1)
@@ -60,4 +46,4 @@ function hint(word, scr, picked) {
     return null
 }
 
-if (typeof module !== "undefined") module.exports = { BANK: BANK, BANK_FR: BANK_FR, pick: pick, scramble: scramble, hint: hint }
+if (typeof module !== "undefined") module.exports = { BANK: BANK, scramble: scramble, hint: hint }

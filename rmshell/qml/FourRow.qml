@@ -32,24 +32,8 @@ Item {
         hintT.restart()
     }
     Timer { id: hintT; interval: 8000; onTriggered: fr.clearHint() }
-    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; ai.stop(); thinking = false; clearHint(); if (loaded) saveGame() }
+    function reset() { var z = []; for (var i = 0; i < nr * nc; i++) z.push(0); g = z; winner = 0; line = []; hints = 0; toMove = 1; ai.stop(); thinking = false; clearHint() }
     function toggleFtf() { ftf = !ftf; reset() }
-    property bool loaded: false
-    function saveGame() { sys.writeData("fourrow", JSON.stringify({ score: score, depth: depth, ftf: ftf, game: winner ? null : { g: g, toMove: toMove } })) }
-    function loadGame() {
-        try {
-            var d = JSON.parse(sys.readData("fourrow") || "null"); if (!d) return
-            if (Array.isArray(d.score) && d.score.length === 3) score = d.score
-            if ([2, 5, 6].indexOf(d.depth) >= 0) depth = d.depth
-            ftf = d.ftf === true
-            var o = d.game
-            if (!o || !Array.isArray(o.g) || o.g.length !== nr * nc) return
-            g = o.g; toMove = o.toMove === 2 ? 2 : 1; line = []; winner = 0
-            // the player's disc was dropped but the tablet had not answered yet: let it answer now
-            var y = 0, r = 0; for (var i = 0; i < g.length; i++) { if (g[i] === 1) y++; else if (g[i] === 2) r++ }
-            if (!ftf && y > r) { thinking = true; ai.start() }
-        } catch (e) {}
-    }
     function drop(b, c, p) { for (var r = nr - 1; r >= 0; r--) if (!b[r * nc + c]) { b[r * nc + c] = p; return r } return -1 }
     function check(b) {
         var dirs = [[0, 1], [1, 0], [1, 1], [1, -1]]
@@ -82,26 +66,26 @@ Item {
             if (a >= be) break }
         return max ? a : be
     }
-    function finish(w) { winner = w.p; line = w.cells; var s = score.slice(); s[w.p === 1 ? 0 : w.p === 2 ? 2 : 1]++; score = s; saveGame() }
+    function finish(w) { winner = w.p; line = w.cells; var s = score.slice(); s[w.p === 1 ? 0 : w.p === 2 ? 2 : 1]++; score = s }
     function play(c) {
         if (winner || thinking || g[c]) return
         clearHint()
         if (ftf) {
             var fb = g.slice(); drop(fb, c, toMove); g = fb
             var fw = check(fb); if (fw) { finish(fw); return }
-            toMove = 3 - toMove; saveGame(); return
+            toMove = 3 - toMove; return
         }
         var b = g.slice(); drop(b, c, 1); g = b
         var w = check(b); if (w) { finish(w); return }
-        thinking = true; ai.start(); saveGame()
+        thinking = true; ai.start()
     }
     Timer { id: ai; interval: 80; onTriggered: {
         var b = fr.g.slice(), best = -1, bv = -1e9, order = [3, 2, 4, 1, 5, 0, 6]
         for (var i = 0; i < 7; i++) { var c = order[i]; if (b[c]) continue; var r = fr.drop(b, c, 2); var v = fr.search(b, fr.depth, -1e9, 1e9, false) + Math.random(); b[r * fr.nc + c] = 0
             if (v > bv) { bv = v; best = c } }
         fr.drop(b, best, 2); fr.g = b; fr.thinking = false
-        var w = fr.check(b); if (w) fr.finish(w); else fr.saveGame() } }
-    Component.onCompleted: { reset(); loadGame(); loaded = true; if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+        var w = fr.check(b); if (w) fr.finish(w) } }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     AppHeader { id: hd; title: root.t("Four in a Row"); note: fr.ftf ? root.t("FACE TO FACE") : fr.hints > 0 && fr.winner === 1 ? (fr.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", fr.hints)) : "" }
     // Face to face: the top band is turned round for the player at the top of the tablet.
     Item {
@@ -134,7 +118,7 @@ Item {
                              : fr.toMove === 1 ? root.t("Yellow %1 · your move, tap a column", fr.score[0]) : root.t("Yellow %1 · waiting for red", fr.score[0]))
                           : fr.winner === 1 ? root.t("You win!") : fr.winner === 2 ? root.t("Tablet wins") : fr.winner === 3 ? root.t("Draw") : fr.thinking ? root.t("Thinking…") : fr.hintText || root.t("Tap a column — you're yellow") }
     Row { anchors.bottom: parent.bottom; spacing: 14
-        Btn { width: 200; size: 26; visible: !fr.ftf; label: [root.t("Easy"), root.t("Medium"), root.t("Hard")][[2, 5, 6].indexOf(fr.depth)]; onClicked: { fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 6 : 2; fr.saveGame() } }
+        Btn { width: 200; size: 26; visible: !fr.ftf; label: [root.t("Easy"), root.t("Medium"), root.t("Hard")][[2, 5, 6].indexOf(fr.depth)]; onClicked: fr.depth = fr.depth === 2 ? 5 : fr.depth === 5 ? 6 : 2 }
         Btn { width: 200; size: 26; visible: fr.hintOn && !fr.ftf; label: root.t("Hint"); dim: fr.winner !== 0 || fr.thinking; onClicked: fr.showHint() }
         Btn { width: 200; size: 26; label: root.t("New game"); filled: fr.winner !== 0; onClicked: fr.reset() }
         Btn { width: 200; size: 26; label: fr.ftf ? root.t("Vs tablet") : root.t("Face to face"); onClicked: fr.toggleFtf() } }

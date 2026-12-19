@@ -1,8 +1,6 @@
 .pragma library
 // Open-Meteo air quality helpers. Coordinates are rounded to 2 decimals on purpose.
 function url(lat, lon) { return "https://air-quality-api.open-meteo.com/v1/air-quality?latitude=" + Number(lat).toFixed(2) + "&longitude=" + Number(lon).toFixed(2) + "&hourly=pm10,pm2_5,european_aqi,birch_pollen,grass_pollen&forecast_days=2" }
-// saved-forecast name for an extra place (file names keep letters, digits, - and _ only)
-function cacheName(lat, lon) { return "air_quality_" + (Number(lat).toFixed(2) + "_" + Number(lon).toFixed(2)).replace(/\./g, "p") }
 var METRICS = [
     { key: "european_aqi", label: "AQI", unit: "European AQI", aqi: true },   // t: "AQI"  // t: "European AQI"
     { key: "pm2_5", label: "PM2.5", unit: "µg/m³ fine particles", aqi: false },   // t: "µg/m³ fine particles"
@@ -38,4 +36,3 @@ function fmt(v) {
     if (v === null || v === undefined || isNaN(v)) return "–";
     return v >= 10 ? String(Math.round(v)) : (Math.round(v * 10) / 10).toString();
 }
-if (typeof module !== "undefined") module.exports = { url: url, cacheName: cacheName, band: band, fmt: fmt }

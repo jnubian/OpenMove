@@ -10,19 +10,7 @@ Item {
     property int alive: Core.count(g)
     function load(a) { g = a; gen = 0; running = false }
     function doStep() { g = Core.step(g); gen++ ; if (alive === 0) running = false }
-    onGChanged: { cv.requestPaint(); saveT.restart() }
-    // the pattern and generation are kept (paused) a moment after every change
-    Timer { id: saveT; interval: 400; onTriggered: lf.saveGame() }
-    function saveGame() { sys.writeData("life", JSON.stringify({ gen: gen, g: g.join("") })) }
-    Component.onCompleted: {
-        try {
-            var d = JSON.parse(sys.readData("life") || "null")
-            if (d && typeof d.g === "string" && d.g.length === Core.COLS * Core.ROWS) {
-                var a = []; for (var i = 0; i < d.g.length; i++) a.push(d.g.charCodeAt(i) === 49 ? 1 : 0)
-                g = a; gen = d.gen || 0; saveT.stop()
-            }
-        } catch (e) {}
-    }
+    onGChanged: cv.requestPaint()
     function cellAt(mx, my) {
         var c = Math.floor(mx / cs), r = Math.floor(my / cs)
         return (c < 0 || c >= Core.COLS || r < 0 || r >= Core.ROWS) ? -1 : r * Core.COLS + c

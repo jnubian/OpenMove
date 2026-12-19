@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenMove KOReader switch daemon
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/home/root/rmshell/koreader-switch.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

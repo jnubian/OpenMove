@@ -1,7 +1,6 @@
 import QtQuick
 import "LiarsLib.js" as LL
 import "HintsDice.js" as HD
-import "Resume.js" as R
 Item {
     id: ld
     property var dice: [[0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0], [0, 0, 0, 0, 0]]   // hidden dice per seat
@@ -47,18 +46,7 @@ Item {
     // t: "sixes"
     // t: "You"
     function faceName(f) { return ["", "ones", "twos", "threes", "fours", "fives", "sixes"][f] }
-    function save() { sys.writeData("liarsdice", JSON.stringify({ wins: wins, losses: losses,
-        game: { dice: dice, cur: cur, bid: bid, phase: phase, starter: starter, msg: msg, bq: bq, bf: bf, hints: hints } })) }
-    // A game in progress is picked up again where it was left (a finished game starts fresh, as before).
-    function restoreGame(o) {
-        var g = o && o.game
-        if (!R.check(g, { dice: "array", cur: "number", phase: "string", starter: "number", msg: "string", bq: "number", bf: "number" }) || g.dice.length !== 4) return false
-        if (g.phase !== "play" && g.phase !== "reveal") return false
-        bt.stop(); clearHint()
-        dice = g.dice; cur = g.cur; bid = g.bid && typeof g.bid === "object" ? g.bid : null; phase = g.phase; starter = g.starter; msg = g.msg; bq = g.bq; bf = g.bf; hints = g.hints || 0
-        if (phase === "play" && cur !== 0) bt.restart()
-        return true
-    }
+    function save() { sys.writeData("liarsdice", JSON.stringify({ wins: wins, losses: losses })) }
     function rerollAll() {
         var d = [];
         for (var p = 0; p < dice.length; p++) {
@@ -81,7 +69,6 @@ Item {
         clearHint(); rerollAll(); bid = null; phase = "play"; cur = first; msg = ""
         suggestBuilder()
         if (cur !== 0) bt.restart()
-        save()
     }
     function startGame() { hints = 0; msg = root.t("New game. Roll and bid."); newRound(0) }
     function nextRound() {
@@ -95,7 +82,6 @@ Item {
         cur = LL.nextAlive(dice, p)
         suggestBuilder()
         if (cur !== 0) bt.restart()
-        save()
     }
     function challenge() {
         if (bid === null) return
@@ -112,7 +98,6 @@ Item {
         if (others === 0) { phase = "over"; wins++; msg = msg + " " + root.t("You win the game."); save(); return }
         phase = "reveal"
         starter = dice[loser].length ? loser : LL.nextAlive(dice, loser)
-        save()
     }
     function botAct() {
         if (phase !== "play" || cur === 0) return
@@ -123,19 +108,17 @@ Item {
     function pickFace(f) {
         bf = f
         if (!LL.legal(bq, bf, bid)) bq = Math.min(totalDice(), LL.minQty(f, bid))
-        save()
     }
-    function plus() { bq = Math.min(totalDice(), bq + 1); save() }
-    function minus() { bq = Math.max(1, bq - 1); save() }
+    function plus() { bq = Math.min(totalDice(), bq + 1) }
+    function minus() { bq = Math.max(1, bq - 1) }
     function placeBid() {
         if (!LL.legal(bq, bf, bid)) { msg = root.t("Raise the quantity, or the same quantity with a higher face"); return }
         submit(bq, bf, 0)
     }
 
     Component.onCompleted: {
-        var o = {}
-        try { o = JSON.parse(sys.readData("liarsdice") || "{}"); wins = o.wins || 0; losses = o.losses || 0 } catch (e) {}
-        if (!restoreGame(o)) startGame()
+        try { var o = JSON.parse(sys.readData("liarsdice") || "{}"); wins = o.wins || 0; losses = o.losses || 0 } catch (e) {}
+        startGame()
     }
     Timer { id: bt; interval: 1100; repeat: false; onTriggered: ld.botAct() }
 

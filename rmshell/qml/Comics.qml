@@ -76,11 +76,7 @@ Item {
             startZoom = zi > 0 ? Number(hk.slice(zi + 6).split("#")[0]) : 1
             Qt.callLater(function () { cm.openBook(name) })
         }
-        // the tablet slept while a comic was open: reopen it (openBook restores the saved page)
-        var rf = sys.readData("comics_resume")
-        if (rf) { sys.writeData("comics_resume", ""); if (oi < 0) Qt.callLater(function () { cm.openBook(rf) }) }
     }
-    Component.onDestruction: if (root.page === "sleep" && mode === "read" && cur) sys.writeData("comics_resume", cur)
     property bool startPanels: false
     property real startZoom: 1
     Connections { target: mk; function onFinished() { cm.refresh() } }
@@ -245,20 +241,26 @@ Item {
     ]
     property string dlFile: ""
     property real dlPct: 0
-    FileDownload {
-        id: dl
-        onProgress: cm.dlPct = dl.total > 0 ? dl.received / dl.total : 0
-        onFinished: (ok, msg) => {
-            cm.dlFile = ""
-            cm.note = ok ? root.t("Downloaded. It is in your comics library now.") : root.t("The download did not work (%1). Tap Download to try again.", msg)
-            cm.refresh()
-        }
+    QtObject { id: dl; property bool running: false }
+    property double fetchT: 0
+    function pollFetch() {
+        var r = null
+        try { r = JSON.parse(sys.readData("fetch-result") || "null") } catch (e) {}
+        if (!r || r.t !== fetchT || !dl.running) return
+        dl.running = false
+        dlPct = r.ok ? 1 : 0
+        note = r.ok ? root.t("Downloaded. It is in your comics library now.")
+                    : root.t("The download did not work (%1). Tap Download to try again.", r.msg || "unknown error")
+        refresh()
     }
+    Timer { interval: 2000; repeat: true; running: cm.visible; onTriggered: cm.pollFetch() }
     function downloadFree(item) {
         if (dl.running) return
         if (sys.fileExists(folder + "/" + item.file)) { note = root.t("That comic is already in your library."); return }
         dlFile = item.file; dlPct = 0; note = ""
-        dl.start(item.url, folder + "/" + item.file, "")
+        fetchT = Date.now()
+        sys.writeData("fetch-request", JSON.stringify({ url: item.url, dest: folder + "/" + item.file, t: fetchT }))
+        dl.running = true
     }
     function isFree(item) { return sys.fileExists(folder + "/" + item.file) }
 

@@ -11,14 +11,6 @@ Item {
     readonly property var headline: root.newsData && root.newsData.length > 0 ? root.newsData[0] : null
     readonly property string thin: root.sans
     function cx(c) { return m + c * (u + g) }
-    // the two home panels chosen in Settings > Home screen: "models" shows headlines and "nearby112" shows today, as in the Space and Plants themes
-    readonly property string topMode: root.homeTop === "none" ? "" : root.homeTop === "forecast" || root.homeTop === "notebooks" ? root.homeTop : "headlines"
-    readonly property string botMode: root.homeBottom === "none" ? "" : root.homeBottom === "notebooks" ? "notebooks" : "today"
-    readonly property int panels: (topMode !== "" ? 1 : 0) + (botMode !== "" ? 1 : 0)
-    // tile height of the favourites: shrinks when both panels are on, grows when neither is
-    readonly property int fh: panels === 2 ? 148 : panels === 1 ? u : 296
-    readonly property int favY: 1568 - 3 * (fh + g)
-    readonly property int topH: panels === 2 ? 168 : favY - g - 638
     function icon(page) {
         if (page === "sleep") return "icons/sleep.svg"
         var map = { notes: "notes", news: "news", weather: "weather", calendar: "calendar", timer: "timer", sudoku: "sudoku", calc: "calc", system: "system", apps: "apps" }
@@ -49,7 +41,7 @@ Item {
     // clock tile
     Rectangle {
         x: page.m; y: 148; width: 874; height: 262; color: "#1f4fd8"
-        Text { x: 30; y: -22; width: 820; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(200, true); color: "white" }
+        Text { x: 30; y: -22; text: root.clock(root.now); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(200); color: "white" }
         Text { x: 36; y: 204; text: root.longDate(root.now); font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(32); color: "white"; width: 800; elide: Text.ElideRight }
     }
 
@@ -94,12 +86,17 @@ Item {
         }
     }
 
-    // panel tiles (headlines, forecast, notebooks, today)
-    TilePanel { id: topT; visible: page.topMode !== ""; mode: page.topMode || "headlines"; thin: page.thin
-                x: page.m; y: 638; width: 874; height: page.topH }
-    TilePanel { id: botT; visible: page.botMode !== ""; mode: page.botMode || "today"; thin: page.thin
-                x: page.m; y: page.topMode !== "" ? 638 + page.topH + page.g : 638; width: 874
-                height: page.favY - page.g - y }
+    // news tile
+    Rectangle {
+        x: page.m; y: 638; width: 874; height: 250; color: "#c62828"
+        Image { x: 30; y: 26; width: 40; height: 40; source: "icons/news.svg"; sourceSize: Qt.size(80, 80) }
+        Text { x: 84; y: 30; text: page.headline && page.headline.feed ? String(page.headline.feed).toLowerCase() : root.t("news"); font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(26); color: "#ffd9d9" }
+        Text { x: 30; y: 84; width: 814; height: 150; wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight
+               text: page.headline ? page.headline.title : root.t("No headlines yet")
+               font.family: page.thin; font.weight: Font.Light; font.pixelSize: root.fs(44); lineHeight: 0.95; color: "white" }
+        MouseArea { anchors.fill: parent
+                    onClicked: page.headline ? root.openReader(page.headline.title, page.headline.feed, page.headline.summary || "", page.headline.link || "") : root.go("news") }
+    }
 
     // favourites: wide, square, square / square, square, wide / wide, square, square
     Repeater {
@@ -108,8 +105,8 @@ Item {
             readonly property var slots: [[0, 0, 2], [2, 0, 1], [3, 0, 1], [0, 1, 1], [1, 1, 1], [2, 1, 2], [0, 2, 2], [2, 2, 1], [3, 2, 1]]
             readonly property var s: slots[index]
             readonly property var cols: ["#c2185b", "#5a9a00", "#6a1b9a", "#00897b", "#e65100", "#1f4fd8", "#c62828", "#5a9a00", "#c2185b"]
-            x: page.cx(s[0]); y: page.favY + s[1] * (page.fh + page.g)
-            width: s[2] * page.u + (s[2] - 1) * page.g; height: page.fh
+            x: page.cx(s[0]); y: 902 + s[1] * (page.u + page.g)
+            width: s[2] * page.u + (s[2] - 1) * page.g; height: page.u
             color: cols[index]
             Image { x: 24; y: 24; width: 56; height: 56; source: page.icon(modelData.page); sourceSize: Qt.size(112, 112) }
             Text { x: 24; anchors.bottom: parent.bottom; anchors.bottomMargin: 18; width: parent.width - 40; elide: Text.ElideRight
@@ -120,7 +117,7 @@ Item {
 
     // all apps
     Rectangle {
-        x: page.m; y: page.favY + 3 * (page.fh + page.g); width: 874; height: 1656 - y; color: "#f2f2f2"
+        x: page.m; y: 902 + 3 * (page.u + page.g); width: 874; height: 1656 - (902 + 3 * (page.u + page.g)); color: "#f2f2f2"
         Text { x: 30; anchors.verticalCenter: parent.verticalCenter; text: root.t("all apps"); font.family: page.thin; font.weight: Font.Thin; font.pixelSize: root.fs(56); color: "#101010" }
         Image { anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter; width: 56; height: 56; source: "icons/arrow-dark.svg"; sourceSize: Qt.size(112, 112) }
         MouseArea { anchors.fill: parent; onClicked: root.go("apps") }

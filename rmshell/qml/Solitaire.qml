@@ -53,7 +53,7 @@ Item {
     function red(c) { return c.s === 1 || c.s === 2 }
     function snapshot() { var u = undoStack.slice(); u.push(JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves })); undoStack = u.slice(-60) }
     function restore(j) { var o = JSON.parse(j); stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; sel = null }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty, undo: undoStack })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("solitaire", JSON.stringify({ stock: stock, waste: waste, found: found, tab: tab, moves: moves, anyToEmpty: anyToEmpty })) }
     Timer { id: hintTimer; interval: 4000; onTriggered: so.hint = "" }
     function newGame() {
         var d = C.deck(1), t = [[], [], [], [], [], [], []]
@@ -123,7 +123,7 @@ Item {
         sel = null; inAuto = false
         if (autoSnapped) save()
     }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; undoStack = o.undo || []; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("solitaire") || "null"); if (o && o.tab) { stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; moves = o.moves; if (o.anyToEmpty !== undefined) anyToEmpty = o.anyToEmpty } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Solitaire"); note: so.won ? root.t("SOLVED IN %1", so.moves) + (so.hints > 0 ? " · " + (so.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", so.hints)) : "") : so.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES", so.moves) }
     Item {
@@ -131,7 +131,7 @@ Item {
         // stock
         Item { x: 0; width: 114; height: 160
             Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#bbb"; border.width: 3
-                Text { anchors.centerIn: parent; text: "↻"; font.family: "DejaVu Sans"; font.pixelSize: 60; color: "#bbb" } }
+                Text { anchors.centerIn: parent; text: "↻"; font.family: "Noto Sans"; font.pixelSize: 60; color: "#bbb" } }
             Card { visible: so.stock.length > 0; up: false; s: 0.95 }
             Rectangle { visible: so.hm !== null && so.hm.from.k === "stock"; anchors.fill: parent; anchors.margins: -5; radius: 14; color: "transparent"; border.width: 5; border.color: root.accent }
             MouseArea { anchors.fill: parent; onClicked: so.tapStock() } }
@@ -147,7 +147,7 @@ Item {
         Repeater { model: 4
             Item { x: (3 + index) * so.cw; width: 114; height: 160
                 Rectangle { anchors.fill: parent; radius: 12; color: "transparent"; border.color: "#bbb"; border.width: 3
-                    Text { anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]; font.family: "DejaVu Sans"; font.pixelSize: 64; color: "#ccc" } }
+                    Text { anchors.centerIn: parent; text: ["♠", "♥", "♦", "♣"][index]; font.family: "Noto Sans"; font.pixelSize: 64; color: "#ccc" } }
                 Card { visible: so.found[index].length > 0; readonly property var c: so.found[index][so.found[index].length - 1]; rank: c ? c.r : 1; suit: c ? c.s : 0; s: 0.95
                        picked: so.sel !== null && so.sel.src === "found" && so.sel.col === index }
                 Rectangle { visible: so.hm !== null && ((so.hm.to && so.hm.to.k === "found" && so.hm.to.f === index) || (so.hm.from.k === "found" && so.hm.from.f === index)); anchors.fill: parent; anchors.margins: -5; radius: 14; color: "transparent"; border.width: 5; border.color: root.accent }

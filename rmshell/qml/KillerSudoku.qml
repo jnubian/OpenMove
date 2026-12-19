@@ -39,15 +39,6 @@ Item {
         var g = []; for (i = 0; i < 81; i++) g.push(false)
         shuffled([...Array(81).keys()]).slice(0, 10).forEach(function(x) { g[x] = true })
         hints = 0; sol = s; cage = id; cages = list; given = g; vals = s.map(function(v, x) { return g[x] ? v : 0 }); sel = -1; bad = []; solved = false
-        save()
-    }
-    function save() { if (sol.length) sys.writeData("killersudoku", JSON.stringify({ sol: sol, cage: cage, cages: cages, given: given, vals: vals, hints: hints })) }
-    function restore() {
-        try {
-            var o = JSON.parse(sys.readData("killersudoku") || "null")
-            if (!o || !o.sol || o.sol.length !== 81 || o.cage.length !== 81 || o.given.length !== 81 || o.vals.length !== 81 || !o.cages || !o.cages.length) return false
-            sol = o.sol; cage = o.cage; cages = o.cages; given = o.given; vals = o.vals; hints = o.hints || 0; sel = -1; check(); return true
-        } catch (e) { return false }
     }
     property var hintCells: []
     property var hintRefs: []
@@ -64,7 +55,7 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onValsChanged: clearHint()
     onSelChanged: clearHint()
-    function setVal(d) { if (sel < 0 || given[sel] || solved) return; var a = vals.slice(); a[sel] = d; vals = a; check(); save() }
+    function setVal(d) { if (sel < 0 || given[sel] || solved) return; var a = vals.slice(); a[sel] = d; vals = a; check() }
     function check() {
         var b = []
         for (var i = 0; i < 81; i++) { var v = vals[i]; if (!v) continue; var r = Math.floor(i / 9), c = i % 9
@@ -75,7 +66,7 @@ Item {
             if (dup || sum > cg.sum || (vs.every(function(x) { return x }) && sum !== cg.sum)) cg.cells.forEach(function(x) { if (ks.vals[x] && b.indexOf(x) < 0) b.push(x) }) })
         bad = b; solved = vals.indexOf(0) < 0 && !b.length
     }
-    Component.onCompleted: { if (!restore()) newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Killer Sudoku"); note: ks.solved ? (ks.hints ? (ks.hints > 1 ? root.t("SOLVED · %1 HINTS", ks.hints) : root.t("SOLVED · 1 HINT")) : root.t("SOLVED")) : "" }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 14; width: 858; height: 858

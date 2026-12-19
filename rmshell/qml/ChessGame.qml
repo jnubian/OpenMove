@@ -108,7 +108,7 @@ Item {
         }
     }
     readonly property var glyph: ({ K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" })
-    function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level, white: meWhite, ftf: ftf })) }
+    function save() { sys.writeData("chess", JSON.stringify({ st: st, history: history, level: level, white: meWhite })) }
     function play(m) {
         clearHint()
         history = history.concat([st]); st = Ch.make(st, m); last = m; sel = -1; targets = []
@@ -126,7 +126,7 @@ Item {
     }
     Timer { id: think; interval: 60; onTriggered: { if (cg.sfLevel) { cg.askEngine(); return } var m = Ch.bestMove(cg.st, cg.levels[cg.level][1], cg.think_ms(cg.level)); cg.thinking = false; if (m) cg.play(m) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; ftf = o.ftf === true; status = Ch.status(st) } } catch (e) {}
+        try { var o = JSON.parse(sys.readData("chess") || "null"); if (o && o.st) { st = o.st; history = o.history || []; level = Math.min(o.level || 1, levels.length - 1); meWhite = o.white !== false; status = Ch.status(st) } } catch (e) {}
         if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() } }
     function newGame() {
         if (hintAsked !== "") return
@@ -142,7 +142,6 @@ Item {
     function canUndo() { return !thinking && hintAsked === "" && history.length - undoSteps() >= (ftf || meWhite ? 0 : 1) }
     function toggleFtf() {
         ftf = !ftf; clearHint(); sel = -1; targets = []
-        save()
         if (thinking) { engine.stop(); thinking = false }
         think.stop()
         if (!ftf && st.w !== meWhite && status !== "mate" && status !== "stalemate") { thinking = true; think.start() }
@@ -174,7 +173,7 @@ Item {
                  : !cg.st.w ? (cg.status === "check" ? root.t("Check! Black, your move") : root.t("Black, your move")) : "" }
     Row { id: capTop; anchors.top: cg.ftf ? topMsg.bottom : hd.bottom; anchors.topMargin: 4; height: 54; spacing: 0; rotation: cg.ftf ? 180 : 0
         Repeater { model: cg.capTopList
-            Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } }
+            Text { text: cg.glyph[modelData]; font.family: "Noto Sans"; font.pixelSize: 42 } }
         Caps { anchors.verticalCenter: parent.verticalCenter; visible: !cg.ftf; text: cg.material(cg.meWhite) > cg.material(!cg.meWhite) ? "  +" + (cg.material(cg.meWhite) - cg.material(!cg.meWhite)) : ""; color: "#178a3c" } }
     Grid {
         id: board; anchors.top: capTop.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; columns: 8
@@ -191,7 +190,7 @@ Item {
                 width: 106; height: 106
                 color: lastMv ? (dark ? "#c9a640" : "#f0dc8a") : dark ? cg.themes[cg.theme][1] : cg.themes[cg.theme][0]
                 border.width: cg.sel === bi ? 6 : 0; border.color: root.accent
-                Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 3; text: p ? cg.glyph[p] : ""; font.family: "DejaVu Sans"; font.pixelSize: 84
+                Text { anchors.centerIn: parent; anchors.verticalCenterOffset: 3; text: p ? cg.glyph[p] : ""; font.family: "Noto Sans"; font.pixelSize: 84
                        color: (p === "K" || p === "k") && cg.status !== "" && cg.status !== "stalemate" && ((p === "K") === cg.st.w) ? root.accent : "black" }
                 Rectangle { visible: cg.hintMv !== null && (cg.hintMv.f === bi || cg.hintMv.t === bi); anchors.fill: parent; anchors.margins: 4; color: "transparent"; border.width: 8
                             border.color: cg.hintMv !== null && cg.hintMv.f === bi ? "black" : root.accent }
@@ -206,7 +205,7 @@ Item {
     }
     Row { id: capBot; anchors.top: board.bottom; anchors.topMargin: 6; height: 54
         Repeater { model: cg.capBotList
-            Text { text: cg.glyph[modelData]; font.family: "DejaVu Sans"; font.pixelSize: 42 } } }
+            Text { text: cg.glyph[modelData]; font.family: "Noto Sans"; font.pixelSize: 42 } } }
     Serif { id: stat; anchors.top: capBot.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(cg.ftf ? 46 : cg.hintText && !cg.thinking && cg.status !== "mate" && cg.status !== "stalemate" ? 36 : 54); font.weight: Font.DemiBold
             color: cg.status === "mate" ? root.accent : "black"

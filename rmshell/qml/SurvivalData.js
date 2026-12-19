@@ -104,41 +104,5 @@ var TOPICS = [
       "<b>Sky colour.</b> \"Red sky at night, shepherd's delight; red sky in the morning, shepherd's warning.\" Red in the morning often means a weather system is approaching from the west.\n\n" +
       "<b>Wind.</b> A shift to a warmer, damp, southerly or southwesterly wind often comes before rain in the Northern Hemisphere. Smoke rising straight up is fair weather; smoke drifting low or sideways suggests wind or change.\n\n" +
       "<b>Animals and dew.</b> Swallows and insects flying low often mean rain is coming. Heavy dew and clear, cold nights usually mean fair weather the next day.\n\n" +
-      "<b>Thunder.</b> Count the seconds between lightning and thunder and divide by 3 for distance in kilometres. Seek shelter within a sturdy building or closed car. Stay inside for 30 minutes after the last thunder. Avoid open ground, ridges, lone trees and water." },
-  { name: "NATO alphabet", sub: "Spelling words clearly over radio and phone",
-    text: "<b>Why.</b> The international radio spelling alphabet makes letters hard to confuse on a noisy or weak line. Use it to spell names, call signs and places, for example when you call emergency services or a rescue team.\n\n" +
-      "<b>The alphabet</b> (stress the capital syllables)\n" +
-      "• <b>A</b>  Alfa  (AL-fah)\n" +
-      "• <b>B</b>  Bravo  (BRAH-voh)\n" +
-      "• <b>C</b>  Charlie  (CHAR-lee)\n" +
-      "• <b>D</b>  Delta  (DELL-tah)\n" +
-      "• <b>E</b>  Echo  (ECK-oh)\n" +
-      "• <b>F</b>  Foxtrot  (FOKS-trot)\n" +
-      "• <b>G</b>  Golf  (GOLF)\n" +
-      "• <b>H</b>  Hotel  (hoh-TELL)\n" +
-      "• <b>I</b>  India  (IN-dee-ah)\n" +
-      "• <b>J</b>  Juliett  (JEW-lee-ET)\n" +
-      "• <b>K</b>  Kilo  (KEE-loh)\n" +
-      "• <b>L</b>  Lima  (LEE-mah)\n" +
-      "• <b>M</b>  Mike  (MIKE)\n" +
-      "• <b>N</b>  November  (no-VEM-ber)\n" +
-      "• <b>O</b>  Oscar  (OSS-cah)\n" +
-      "• <b>P</b>  Papa  (pah-PAH)\n" +
-      "• <b>Q</b>  Quebec  (keh-BECK)\n" +
-      "• <b>R</b>  Romeo  (ROW-mee-oh)\n" +
-      "• <b>S</b>  Sierra  (see-AIR-ah)\n" +
-      "• <b>T</b>  Tango  (TANG-go)\n" +
-      "• <b>U</b>  Uniform  (YOU-nee-form)\n" +
-      "• <b>V</b>  Victor  (VIK-tah)\n" +
-      "• <b>W</b>  Whiskey  (WISS-key)\n" +
-      "• <b>X</b>  X-ray  (ECKS-ray)\n" +
-      "• <b>Y</b>  Yankee  (YANG-key)\n" +
-      "• <b>Z</b>  Zulu  (ZOO-loo)\n" +
-      "\n" +
-      "<b>Numbers.</b> Say each digit on its own. Common radio forms: 3 \"tree\", 4 \"fower\", 5 \"fife\", 9 \"niner\"; the rest are said as normal. 10 is \"one zero\", 100 is \"one zero zero\".\n\n" +
-      "<b>Tips</b>\n" +
-      "• Official spellings are Alfa and Juliett (the other forms are common mistakes).\n" +
-      "• Say \"I spell\" before spelling, then go slowly, one letter at a time.\n" +
-      "• Say \"correction\" if you make a mistake, then repeat the last word.\n" +
-      "• Say \"over\" when you finish and wait for a reply." }
+      "<b>Thunder.</b> Count the seconds between lightning and thunder and divide by 3 for distance in kilometres. Seek shelter within a sturdy building or closed car. Stay inside for 30 minutes after the last thunder. Avoid open ground, ridges, lone trees and water." }
 ];

@@ -7,7 +7,6 @@ Rectangle {
     property bool up: true
     property bool picked: false
     property real s: 1                                   // scale
-    property bool suitBeside: false                      // suit next to the rank ("Q♠"), readable when cards overlap: suit-built solitaires
     readonly property string rankText: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"][rank] || ""
     readonly property string suitText: ["♠", "♥", "♦", "♣"][suit] || ""
     readonly property color ink: suit === 1 || suit === 2 ? root.accent : "black"
@@ -47,17 +46,12 @@ Rectangle {
         Item { anchors.fill: parent
             Grid { anchors.centerIn: parent; columns: 5; spacing: 0
                 Repeater { model: 35; Rectangle { width: 17 * c.s; height: 17 * c.s; color: (index % 5 + Math.floor(index / 5)) % 2 ? c.fg : "transparent" } } } } }
-    Row {
-        visible: c.up && c.suitBeside; x: 9 * c.s; y: 6 * c.s; spacing: 3 * c.s
-        Text { text: c.rankText; color: c.ink; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(34 * c.s) }
-        Text { text: c.suitText; color: c.ink; font.family: "DejaVu Sans"; font.pixelSize: 30 * c.s; anchors.verticalCenter: parent.verticalCenter }
-    }
     Column {
-        visible: c.up && !c.suitBeside; x: 9 * c.s; y: 6 * c.s; spacing: -8 * c.s
+        visible: c.up; x: 9 * c.s; y: 6 * c.s; spacing: -8 * c.s
         Text { text: c.rankText; color: c.ink; font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(34 * c.s); anchors.horizontalCenter: parent.horizontalCenter }
-        Text { text: c.suitText; color: c.ink; font.family: "DejaVu Sans"; font.pixelSize: 28 * c.s; anchors.horizontalCenter: parent.horizontalCenter }
+        Text { text: c.suitText; color: c.ink; font.family: "Noto Sans"; font.pixelSize: 28 * c.s; anchors.horizontalCenter: parent.horizontalCenter }
     }
     Text { visible: c.up; anchors.centerIn: parent; anchors.verticalCenterOffset: 18 * c.s; anchors.horizontalCenterOffset: 12 * c.s
            text: c.rank > 10 ? c.rankText : c.suitText; color: c.ink
-           font.family: c.rank > 10 ? root.serif : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: (c.rank > 10 ? 84 : 72) * c.s }
+           font.family: c.rank > 10 ? root.serif : "Noto Sans"; font.weight: Font.DemiBold; font.pixelSize: (c.rank > 10 ? 84 : 72) * c.s }
 }

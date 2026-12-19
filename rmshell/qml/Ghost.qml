@@ -1,6 +1,5 @@
 import QtQuick
 import "Ghost.js" as G
-import "GameSave.js" as GS
 Item {
     id: gh
     property var idx: null                // {arr, set} word index, built on first use
@@ -22,21 +21,6 @@ Item {
     readonly property string spell: "GHOST"
 
     function save() { sys.writeData("ghost", JSON.stringify({ wins: wins, losses: losses })) }
-    // the match in progress (letters on the table, GHOST letters, whose turn), saved after every move; "" once the match is over
-    function saveGame() {
-        sys.writeData("ghost_game", over ? "" : JSON.stringify({ frag: frag, turn: turn, loser: loser, roundOver: roundOver, youL: youL, tabL: tabL, history: history, hints: hints }))
-    }
-    property string keepMsg: ""           // message shown again once the word list has loaded
-    function restoreGame() {
-        var o = GS.parse(sys.readData("ghost_game"), function(o) { return typeof o.frag === "string" && /^[a-z]{0,30}$/.test(o.frag) && GS.isInt(o.youL, 0, 4) && GS.isInt(o.tabL, 0, 4)
-            && GS.isArr(o.history) && (o.roundOver ? (o.loser === "you" || o.loser === "tablet") && o.turn === "" : o.turn === "you") })
-        if (!o) return false
-        frag = o.frag; turn = o.turn; loser = o.loser || ""; roundOver = !!o.roundOver; youL = o.youL; tabL = o.tabL; over = false
-        history = o.history.filter(function(h) { return typeof h === "string" }).slice(0, 4); hints = o.hints || 0; hintKey = ""; clearHint()
-        msg = roundOver && history.length ? history[0] : root.t("Add a letter. Never complete a word of four or more letters")
-        keepMsg = msg
-        return true
-    }
     property bool loading: true           // word list still being read
     function ensure() {
         if (idx) return idx.arr.length > 0
@@ -46,11 +30,11 @@ Item {
             var txt = (x.status === 0 || x.status === 200) ? x.responseText : ""
             Qt.callLater(function() {
                 gh.idx = G.build(txt); gh.loading = false
-                gh.msg = gh.idx.arr.length > 0 ? (gh.keepMsg || gh.startMsg) : root.t("Word list unavailable")
+                gh.msg = gh.idx.arr.length > 0 ? gh.startMsg : root.t("Word list unavailable")
                 if (gh.pendingHint) Qt.callLater(gh.hint)
             })
         }
-        x.open("GET", root.wordsFile(""))
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
         x.send()
         return false
     }
@@ -67,7 +51,6 @@ Item {
             else { wins++; msg = root.t("%1. Tablet spells GHOST. You win the match!", text) }
             save()
         }
-        saveGame()
     }
     function tabletTurn() {
         var c = G.tabletLetter(idx, frag, Math.random)
@@ -75,7 +58,6 @@ Item {
         frag = frag + c
         msg = root.t("Tablet played %1. Your move", c.toUpperCase())
         turn = "you"
-        saveGame()
     }
     function play(c) {
         if (loading || over || roundOver || turn !== "you") return
@@ -93,7 +75,7 @@ Item {
         var h = G.hint(idx, frag)
         if (!h) { msg = root.t("No hint: no safe letter here. Any letter you add loses the round"); return }
         var key = frag + ">" + h.letter
-        if (hintKey !== key) { hintKey = key; hints++; saveGame() }
+        if (hintKey !== key) { hintKey = key; hints++ }
         hintLetter = h.letter; hintT.restart()
         msg = h.left === 0 ? root.t("Play %1. It is safe and leaves the tablet no safe reply", h.letter.toUpperCase())
             : h.left === 1 ? root.t("Play %1. It is safe and leaves the tablet one safe reply", h.letter.toUpperCase())
@@ -108,17 +90,16 @@ Item {
         clearHint()
         frag = ""; roundOver = false; loser = ""; turn = who
         msg = root.t("Add a letter. Never complete a word of four or more letters")
-        if (who === "tablet") tabletTurn(); else saveGame()
+        if (who === "tablet") tabletTurn()
     }
     function newMatch() {
         hints = 0; hintKey = ""; clearHint()
         youL = 0; tabL = 0; over = false; roundOver = false; frag = ""; history = []; turn = "you"; loser = ""
         msg = loading ? root.t("Loading words…") : root.t("New match. %1", startMsg)
-        saveGame()
     }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("ghost") || "null"); if (o) { wins = o.wins || 0; losses = o.losses || 0 } } catch (e) {}
-        if (!restoreGame()) newMatch()
+        newMatch()
         ensure()
         if (startPage.indexOf("#hint") >= 0) pendingHint = true
     }

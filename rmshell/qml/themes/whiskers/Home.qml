@@ -11,20 +11,6 @@ Item {
     FontLoader { id: fred; source: "fonts/Fredoka.ttf" }
     readonly property string fam: fred.name
 
-    // the two home panels chosen in Settings > Home screen: "models" shows headlines and "nearby112" shows today, as in the Space and Plants themes
-    readonly property string topMode: root.homeTop === "none" ? "" : root.homeTop === "forecast" || root.homeTop === "notebooks" ? root.homeTop : "headlines"
-    readonly property string botMode: root.homeBottom === "none" ? "" : root.homeBottom === "notebooks" ? "notebooks" : "today"
-    readonly property int panels: (topMode !== "" ? 1 : 0) + (botMode !== "" ? 1 : 0)
-    // with both panels on, the clock card and the favourite rows get a little shorter to make room
-    readonly property int sh: panels === 2 ? 66 : 0
-    readonly property int rp: panels === 2 ? 150 : 160
-    readonly property int favY: 826 - sh
-    readonly property int barY: panels === 2 ? 1592 : 1582
-    readonly property int panY: favY + 3 * rp + 14
-    readonly property int region: barY - 12 - panY
-    readonly property int topH: topMode === "" ? 0 : botMode === "" ? region : Math.min(topP.wantH, Math.max(topP.minH, Math.round(region * 0.42)))
-    readonly property int botH: botMode === "" ? 0 : region - (topH > 0 ? topH + 14 : 0)
-
     Rectangle { anchors.fill: parent; color: page.cream }
 
     // ── date + greeting
@@ -39,10 +25,10 @@ Item {
     // ── clock + weather card
     Rectangle {
         id: card
-        x: 40; y: 290; width: 874; height: 330 - page.sh; radius: 36; color: page.orange; border.width: 6; border.color: page.ink
-        Text { x: 34; y: -10; width: 640; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.fam; font.pixelSize: root.fs(200, true); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream }
+        x: 40; y: 290; width: 874; height: 330; radius: 36; color: page.orange; border.width: 6; border.color: page.ink
+        Text { x: 34; y: -10; text: root.clock(root.now); font.family: page.fam; font.pixelSize: root.fs(200); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.cream }
         Row {
-            x: 40; y: 240 - page.sh / 2; spacing: 14
+            x: 40; y: 240; spacing: 14
             Image { source: "paw.svg"; width: 40; height: 40; sourceSize.width: 80; anchors.verticalCenter: parent.verticalCenter }
             Text { text: root.t("Purrfect day"); font.family: page.fam; font.pixelSize: root.fs(30); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
         }
@@ -59,7 +45,7 @@ Item {
     // ── status: battery with tail, wifi
     Item {
         id: stat
-        x: 40; y: 650 - page.sh; width: 874; height: 90
+        x: 40; y: 650; width: 874; height: 90
         Canvas {
             id: tail
             width: 300; height: 90
@@ -98,7 +84,7 @@ Item {
 
     // ── front light, paw steps
     Item {
-        x: 40; y: 738 - page.sh; width: 874; height: 66
+        x: 40; y: 738; width: 874; height: 66
         visible: sys.light >= 0
         Text { id: lt; anchors.verticalCenter: parent.verticalCenter; text: root.t("Light"); font.family: page.fam; font.pixelSize: root.fs(28); font.weight: Font.Medium; font.variableAxes: ({"wght": 500}); color: page.ink }
         Row {
@@ -116,11 +102,11 @@ Item {
 
     // ── favourites: cat-ear tiles
     Grid {
-        x: 40; y: page.favY; columns: 3; columnSpacing: 20; rowSpacing: 0
+        x: 40; y: 826; columns: 3; columnSpacing: 20; rowSpacing: 0
         Repeater {
             model: root.homeApps
             Item {
-                width: 278; height: page.rp
+                width: 278; height: 160
                 readonly property color tc: [page.amber, "#fff8ea", page.orange][(index + Math.floor(index / 3)) % 3]
                 Image { x: 24; y: 0; width: 64; height: 64; source: tc == page.amber ? "ear_a.svg" : tc == page.orange ? "ear_o.svg" : "ear_c.svg"; sourceSize.width: 128 }
                 Image { x: 190; y: 0; width: 64; height: 64; mirror: true; source: tc == page.amber ? "ear_a.svg" : tc == page.orange ? "ear_o.svg" : "ear_c.svg"; sourceSize.width: 128 }
@@ -135,15 +121,34 @@ Item {
         }
     }
 
-    // ── panels: headlines (mews), forecast, notebooks, today
-    WhiskerPanel { id: topP; visible: page.topMode !== ""; mode: page.topMode || "headlines"; fam: page.fam; ink: page.ink; orange: page.orange; amber: page.amber; pink: page.pink
-                   x: 40; y: page.panY; height: page.topH }
-    WhiskerPanel { id: botP; visible: page.botMode !== ""; mode: page.botMode || "today"; fam: page.fam; ink: page.ink; orange: page.orange; amber: page.amber; pink: page.pink
-                   x: 40; y: page.panY + (page.topH > 0 ? page.topH + 14 : 0); height: page.botH }
+    // ── mews
+    Item {
+        x: 40; y: 1320; width: 874; height: 250
+        Row {
+            spacing: 12
+            Image { source: "face.svg"; width: 44; height: 44; sourceSize.width: 88 }
+            Text { text: root.t("Mews"); font.family: page.fam; font.pixelSize: root.fs(38); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink; anchors.verticalCenter: parent.verticalCenter }
+        }
+        Rectangle { y: 54; width: parent.width; height: 4; radius: 2; color: page.amber }
+        Column {
+            y: 64
+            Repeater {
+                model: root.newsData.slice(0, 3)
+                Item {
+                    width: 874; height: 62
+                    Image { x: 2; anchors.verticalCenter: parent.verticalCenter; width: 28; height: 28; source: "pawo.svg"; sourceSize.width: 56 }
+                    Text { x: 46; width: parent.width - 46; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
+                           text: modelData.title; font.family: root.sans; font.pixelSize: root.fs(28); font.weight: Font.DemiBold; font.variableAxes: ({"wght": 600}); color: page.ink }
+                    MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
+                }
+            }
+            Text { visible: root.newsData.length === 0; text: root.t("No mews yet. Check back after a nap."); font.family: page.fam; font.pixelSize: root.fs(28); color: page.orange }
+        }
+    }
 
     // ── to apps
     Rectangle {
-        x: 40; y: page.barY; width: 874; height: 1662 - page.barY; radius: height / 2; color: page.ink
+        x: 40; y: 1582; width: 874; height: 80; radius: 40; color: page.ink
         Row {
             anchors.centerIn: parent; spacing: 16
             Image { source: "face.svg"; width: 48; height: 48; sourceSize.width: 96; anchors.verticalCenter: parent.verticalCenter }

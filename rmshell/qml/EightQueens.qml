@@ -1,6 +1,5 @@
 import QtQuick
 import "EightQueens.js" as Q
-import "GameSave.js" as GS
 Item {
     id: eq
     property int n: 8
@@ -16,22 +15,9 @@ Item {
     readonly property int foundCount: found[n] ? found[n].length : 0
 
     function save() { sys.writeData("eightqueens", JSON.stringify({ n: n, found: found })) }
-    // the queens placed so far, saved after every change; "" once solved
-    function saveGame() {
-        sys.writeData("eightqueens_game", solved || !qs.length ? "" : JSON.stringify({ n: n, qs: qs, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("eightqueens_game"), function(o) { if (!GS.isInt(o.n, 4, 10) || !GS.isArr(o.qs) || o.qs.length >= o.n) return false
-            for (var i = 0; i < o.qs.length; i++) if (!GS.isInt(o.qs[i], 0, o.n * o.n - 1) || o.qs.indexOf(o.qs[i]) !== i) return false
-            return true })
-        if (!o) return false
-        n = o.n; qs = o.qs; hints = o.hints || 0; hintCell = -1
-        msg = bad.length > 0 ? root.t("Red queens attack each other") : root.t("%1 more to place", n - qs.length)
-        return true
-    }
-    function setSize(v) { n = v; qs = []; hintCell = -1; hints = 0; msg = root.t("Place %1 queens so none can attack another", v); saveGame() }
-    function clearAll() { qs = []; hintCell = -1; hints = 0; msg = root.t("Board cleared"); saveGame() }
-    function undo() { if (qs.length) { qs = qs.slice(0, qs.length - 1); hintCell = -1; saveGame() } }
+    function setSize(v) { n = v; qs = []; hintCell = -1; hints = 0; msg = root.t("Place %1 queens so none can attack another", v) }
+    function clearAll() { qs = []; hintCell = -1; hints = 0; msg = root.t("Board cleared") }
+    function undo() { if (qs.length) { qs = qs.slice(0, qs.length - 1); hintCell = -1 } }
     function check() {
         if (!solved) return
         var sig = Q.signature(n, qs)
@@ -54,7 +40,6 @@ Item {
         if (at >= 0) {
             qs = qs.filter(function (q) { return q !== i })
             msg = root.t("Queen removed")
-            saveGame()
             return
         }
         if (qs.length >= n) { msg = root.t("All %1 queens are placed. Remove one to move it", n); return }
@@ -62,14 +47,13 @@ Item {
         if (solved) check()
         else if (bad.length > 0) msg = root.t("Red queens attack each other")
         else msg = root.t("%1 more to place", n - qs.length)
-        saveGame()
     }
     function giveHint() {
         if (solved || qs.length >= n) return
         if (bad.length > 0) { msg = root.t("No hint: remove the red queens first"); return }
         var h = Q.hint(n, qs)
         if (!h) { msg = root.t("No hint: these queens cannot be completed. Undo one."); return }
-        hintCell = h.cell; hints++; hintTimer.restart(); saveGame()
+        hintCell = h.cell; hints++; hintTimer.restart()
         msg = h.forced ? root.t("Row %1 has one safe square left: the ringed one", h.row + 1)
                        : root.t("A queen fits on the ringed square in row %1", h.row + 1)
     }
@@ -82,7 +66,6 @@ Item {
             if (d.found) found = d.found
             if (d.n >= 4 && d.n <= 10) n = d.n
         } catch (e) {}
-        restoreGame()
     }
 
     AppHeader { id: hd; title: root.t("Eight Queens"); note: eq.solved && eq.hints > 0 ? (eq.hints === 1 ? root.t("%1×%2 · %3 OF %4 · 1 HINT", n, n, eq.foundCount, Q.TOTAL[n]) : root.t("%1×%2 · %3 OF %4 · %5 HINTS", n, n, eq.foundCount, Q.TOTAL[n], eq.hints)) : root.t("%1×%2 · %3 OF %4", n, n, eq.foundCount, Q.TOTAL[n]) }
@@ -109,7 +92,7 @@ Item {
                 border.width: eq.hintCell === index ? 6 : 1
                 border.color: eq.hintCell === index ? "black" : "#888"
                 Text { anchors.centerIn: parent; visible: sq.queen
-                       text: "♛"; font.family: "DejaVu Sans"; font.pixelSize: eq.cs * 0.74
+                       text: "♛"; font.family: "Noto Sans"; font.pixelSize: eq.cs * 0.74
                        color: sq.attacked ? root.accent : "black" }
                 MouseArea { anchors.fill: parent; onClicked: eq.tap(index) }
             }

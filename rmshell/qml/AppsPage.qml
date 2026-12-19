@@ -28,7 +28,8 @@ Item {
                             width: (858 - 36) / 4; height: 84
                             Rectangle { width: parent.width; height: 2; color: "black" }
                             Text { anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; width: parent.width - 10; elide: Text.ElideRight
-                                   text: root.t(modelData[0]); font.family: root.serif; font.pixelSize: root.fs(36); fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22 }
+                                   text: root.t(modelData[0]); font.family: root.serif; font.pixelSize: root.fs(28)
+                                   wrapMode: Text.WrapAtWordBoundaryOrAnywhere; maximumLineCount: 2; lineHeight: 0.85 }
                             MouseArea { anchors.fill: parent
                                         onClicked: modelData[1] === "sleep" ? root.goSleep() : root.go(modelData[1]) }
                         }

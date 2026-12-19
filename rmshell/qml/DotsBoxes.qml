@@ -24,17 +24,7 @@ Item {
     onHChanged: clearHint()
     onVChanged: clearHint()
     readonly property bool over: box.length > 0 && box.every(function(x) { return x > 0 })
-    function reset() { var a = [], c = [], d = []; for (var i = 0; i < (k + 1) * k; i++) { a.push(0); c.push(0) } for (i = 0; i < k * k; i++) d.push(0); h = a; v = c; box = d; turn = 1; score = [0, 0]; hints = 0; clearHint(); ai.stop(); if (loaded) saveGame() }
-    property bool loaded: false
-    function saveGame() { sys.writeData("dotsboxes", over ? "" : JSON.stringify({ h: h, v: v, box: box, turn: turn, score: score })) }
-    function loadGame() {
-        try {
-            var d = JSON.parse(sys.readData("dotsboxes") || "null")
-            if (!d || !Array.isArray(d.h) || d.h.length !== (k + 1) * k || !Array.isArray(d.v) || d.v.length !== k * (k + 1) || !Array.isArray(d.box) || d.box.length !== k * k) return
-            h = d.h; v = d.v; box = d.box; turn = d.turn === 2 ? 2 : 1; score = Array.isArray(d.score) && d.score.length === 2 ? d.score : [0, 0]
-            if (turn === 2 && !over) ai.restart()
-        } catch (e) {}
-    }
+    function reset() { var a = [], c = [], d = []; for (var i = 0; i < (k + 1) * k; i++) { a.push(0); c.push(0) } for (i = 0; i < k * k; i++) d.push(0); h = a; v = c; box = d; turn = 1; score = [0, 0]; hints = 0; clearHint() }
     function sides(H, V, bi) { var r = Math.floor(bi / k), c = bi % k; return (H[r * k + c] ? 1 : 0) + (H[(r + 1) * k + c] ? 1 : 0) + (V[r * (k + 1) + c] ? 1 : 0) + (V[r * (k + 1) + c + 1] ? 1 : 0) }
     function boxesOf(kind, i) { var out = []
         if (kind === "h") { var r = Math.floor(i / k), c = i % k; if (r > 0) out.push((r - 1) * k + c); if (r < k) out.push(r * k + c) }
@@ -46,7 +36,6 @@ Item {
         boxesOf(kind, i).forEach(function(bi) { if (sides(H, V, bi) === 4 && !B[bi]) { B[bi] = p; got++ } })
         h = H; v = V; box = B
         if (got) { var s = score.slice(); s[p - 1] += got; score = s } else turn = 3 - p
-        saveGame()
         return got
     }
     function edges() { var e = []; for (var i = 0; i < h.length; i++) if (!h[i]) e.push(["h", i]); for (i = 0; i < v.length; i++) if (!v[i]) e.push(["v", i]); return e }
@@ -73,7 +62,7 @@ Item {
     }
     function tap(kind, i) { if (turn !== 1 || over) return; var got = draw(kind, i, 1); if (got === 0 && !over) ai.restart() }
     Timer { id: ai; interval: 500; onTriggered: db.aiMove() }
-    Component.onCompleted: { reset(); loadGame(); loaded = true; if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     readonly property real step: 820 / k
     AppHeader { id: hd; title: root.t("Dots & Boxes"); note: db.hints > 0 && db.over && db.score[0] > db.score[1] ? (db.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", db.hints)) : "" }
     Row { id: sc; anchors.top: hd.bottom; anchors.topMargin: 10

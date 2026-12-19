@@ -28,11 +28,10 @@ Item {
     // prompt + clock
     Text { id: p1; x: 44; y: 36; text: "user@openmove:~$ date"; font.family: page.mono; font.pixelSize: root.fs(36); color: page.fg }
     Text { id: dl; x: 44; y: 78; text: root.caps(root.fmtDate(root.now, "dddd")) + "  " + root.fullDate(root.now); font.family: page.mono; font.pixelSize: root.fs(40); color: page.fg }
-    Text { id: big; x: 30; y: 110; width: 894; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: page.mono; font.pixelSize: root.fs(300, true); color: page.fg }
+    Text { id: big; x: 30; y: 110; text: root.clock(root.now); font.family: page.mono; font.pixelSize: root.fs(300); color: page.fg }
     Rectangle { x: 44; y: 372; width: 866; height: 2; color: page.dim }
 
     Column {
-        id: col
         x: 44; y: 392; width: 866; spacing: 6
         Text { text: "$ weather"; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg }
         Text { width: 866; font.family: page.mono; font.pixelSize: root.fs(44); color: page.fg; lineHeight: 0.9; bottomPadding: 12
@@ -42,10 +41,8 @@ Item {
         Text { width: 866; font.family: page.mono; font.pixelSize: root.fs(44); lineHeight: 0.9; bottomPadding: 12
                color: sys.battery <= 20 && !sys.charging ? page.amber : page.fg
                text: root.t("tablet") + " " + page.bar(sys.battery, 16) + " " + sys.battery + "%" + (sys.charging ? "+" : "") + (sys.marker >= 0 ? "\n" + root.t("marker") + " " + page.bar(sys.marker, 16) + " " + sys.marker + "%" + (sys.markerCharging ? "+" : "") : "") }
-        Row { spacing: 24; bottomPadding: 6
-            Text { text: "$ netstat"; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg; anchors.baseline: wf.baseline }
-            Text { id: wf; text: "wifi: " + (page.online ? root.t("online") : root.t("OFFLINE")); font.family: page.mono; font.pixelSize: root.fs(44); color: page.online ? page.fg : page.amber }
-        }
+        Text { text: "$ netstat"; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg }
+        Text { text: "wifi: " + (page.online ? root.t("online") : root.t("OFFLINE")); font.family: page.mono; font.pixelSize: root.fs(44); color: page.online ? page.fg : page.amber; bottomPadding: 6 }
         Rectangle {
             visible: browser.portal; width: 866; height: 72
             color: "transparent"; border.width: 2; border.color: page.amber
@@ -68,29 +65,26 @@ Item {
     }
 
     Item {
-        id: lower; x: 44; width: 866; anchors.bottom: sep.top; anchors.bottomMargin: 16; height: sep.y - 16 - (col.y + col.height + 8)
+        id: lower; x: 44; width: 866; anchors.bottom: sep.top; anchors.bottomMargin: 16; height: 568
         Text { id: p4; text: "$ ./launch --menu"; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg }
         Grid {
             y: 46; columns: 3; columnSpacing: 0; rowSpacing: 0
             Repeater { model: root.homeApps
-                Item { width: 866 / 3; height: 60
+                Item { width: 866 / 3; height: 64
                     Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width - 6; elide: Text.ElideRight
                            text: "[" + (index + 1) + "]" + root.t(modelData.label).toLowerCase(); font.family: page.mono; font.pixelSize: root.fs(40); color: page.fg }
                     MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) } } }
         }
-        // the two panels chosen in Settings > Home screen share the space under the menu (the top one first)
-        // "models" shows headlines and "nearby112" shows today, as in the Space and Plants themes
-        readonly property string topMode: root.homeTop === "none" ? "" : root.homeTop === "forecast" || root.homeTop === "notebooks" ? root.homeTop : "headlines"
-        readonly property string botMode: root.homeBottom === "none" ? "" : root.homeBottom === "notebooks" ? "notebooks" : "today"
-        readonly property int regionY: 46 + 3 * 60 + 20
-        readonly property int region: height - regionY
-        readonly property int gap: 16
-        readonly property int topH: topMode === "" ? 0 : botMode === "" ? Math.min(region, topP.wantH) : Math.min(topP.wantH, Math.max(topP.minH, Math.round(region * 0.42)))
-        readonly property int botH: botMode === "" ? 0 : Math.min(botP.wantH, region - (topH > 0 ? topH + gap : 0))
-        TermPanel { id: topP; visible: lower.topMode !== ""; mode: lower.topMode || "headlines"; mono: page.mono; fg: page.fg; dim: page.dim; amber: page.amber
-                    y: lower.regionY; height: lower.topH }
-        TermPanel { id: botP; visible: lower.botMode !== ""; mode: lower.botMode || "today"; mono: page.mono; fg: page.fg; dim: page.dim; amber: page.amber
-                    y: lower.regionY + (lower.topH > 0 ? lower.topH + lower.gap : 0); height: lower.botH }
+        Text { id: p5; y: 264; text: "$ head -n4 news.log"; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg }
+        Column {
+            y: 310; width: 866
+            Repeater { model: root.newsData.slice(0, 4)
+                Item { width: 866; height: 64
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight
+                           text: "> " + modelData.title; font.family: page.mono; font.pixelSize: root.fs(38); color: page.fg }
+                    MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") } } }
+            Text { visible: root.newsData.length === 0; text: root.t("(no headlines yet)"); font.family: page.mono; font.pixelSize: root.fs(38); color: page.dim }
+        }
     }
 
     // apps link

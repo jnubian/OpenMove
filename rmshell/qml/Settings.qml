@@ -28,6 +28,7 @@ Item {
     // t: "Data & about"
     // t: "Storage, reset app data, version"
     readonly property var cats: [
+        ["Network", "Wi-Fi & network", "Current network, signal, switch saved networks"],
         ["Language", "Language", "English, Nederlands, Deutsch, Français, Español…"],
         ["Home", "Home screen", "Theme, fonts, panels, favourite apps, clock"],
         ["Power", "Power & sleep", "Auto-sleep, cover, CPU speed, Wi-Fi"],

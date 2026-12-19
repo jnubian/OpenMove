@@ -16,9 +16,9 @@ Item {
     readonly property string cur: role === "serif" ? root.serif : root.sans
     function filesOf(f) { var u = fonts.uploaded, out = []; for (var i = 0; i < u.length; i++) if (u[i].family === f) out.push(u[i].file); return out }
     readonly property var unreadable: fonts.uploaded.filter(function (u) { return !u.family }).map(function (u) { return u.file })
-    function pick(f) { root.touch(); root.setSetting("fonts." + role, f === builtIn ? "" : f) }
+    function pick(f) { root.touch(); console.log("[fonts] pick " + f + " role " + role); root.setSetting("fonts." + role, f === builtIn ? "" : f); root.refreshFonts(); console.log("[fonts] after save: serif=" + root.serif + " sans=" + root.sans + " cfg=" + root.setting("fonts." + role, "?")) }
     onRoleChanged: { pg = Math.max(0, Math.floor(fams.indexOf(cur) / per)); confirm = "" }
-    Component.onCompleted: pg = Math.max(0, Math.floor(fams.indexOf(cur) / per))
+    Component.onCompleted: { console.log("[fonts] families=" + JSON.stringify(fams) + " included=" + JSON.stringify(fonts.included) + " cur=" + cur); pg = Math.max(0, Math.floor(fams.indexOf(cur) / per)) }
 
     Header { id: hd; title: root.t("Fonts") }
     Row {

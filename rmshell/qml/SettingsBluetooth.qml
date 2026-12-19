@@ -72,7 +72,7 @@ Column {
         Item {
             width: 858; height: 92
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc" }
-            Text { width: 56; anchors.verticalCenter: parent.verticalCenter; text: sb.glyph(modelData.kind); font.family: "DejaVu Sans"; font.pixelSize: 38 }
+            Text { width: 56; anchors.verticalCenter: parent.verticalCenter; text: sb.glyph(modelData.kind); font.family: "Noto Sans"; font.pixelSize: 38 }
             Column {
                 x: 62; anchors.verticalCenter: parent.verticalCenter; width: 440
                 Text { width: parent.width; elide: Text.ElideRight; text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(34); font.weight: Font.DemiBold }
@@ -102,7 +102,7 @@ Column {
         Item {
             width: 858; height: 84
             Rectangle { anchors.bottom: parent.bottom; width: parent.width; height: 1; color: "#ccc" }
-            Text { width: 56; anchors.verticalCenter: parent.verticalCenter; text: sb.glyph(modelData.kind); font.family: "DejaVu Sans"; font.pixelSize: 34; color: "#444" }
+            Text { width: 56; anchors.verticalCenter: parent.verticalCenter; text: sb.glyph(modelData.kind); font.family: "Noto Sans"; font.pixelSize: 34; color: "#444" }
             Text { x: 62; width: 560; anchors.verticalCenter: parent.verticalCenter; elide: Text.ElideRight
                    text: modelData.name; font.family: root.serif; font.pixelSize: root.fs(32) }
             Text { anchors.right: parent.right; anchors.verticalCenter: parent.verticalCenter

@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsDice.js" as HD
-import "Resume.js" as R
 Item {
     id: fk
     property var dice: [1, 2, 3, 4, 5, 6]
@@ -35,16 +34,6 @@ Item {
         if (!r) { hintText = root.t("No hint: nothing in this roll scores."); hintT.restart(); return }
         hintIdx = r.idx; hintBank = r.bank; hintText = root.t(r.reason); hints++; hintT.restart()
     }
-    // The game in progress is kept after every action and picked up again when the page opens (a finished game starts fresh).
-    function save() { sys.writeData("farkle", JSON.stringify({ dice: dice, live: live, held: held, scores: scores, turnPts: turnPts, who: who, rolled: rolled, msg: msg, over: over, passing: passT.running, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("farkle"))
-        if (!R.check(o, { dice: "array", live: "array", held: "array", scores: "array", turnPts: "number", who: "number", rolled: "boolean", over: "number", msg: "string" }) || o.over >= 0) return
-        if (o.dice.length !== 6 || o.live.length !== 6 || o.held.length !== 6 || o.scores.length !== 2) return
-        dice = o.dice; live = o.live; held = o.held; scores = o.scores; turnPts = o.turnPts; who = o.who; rolled = o.rolled; msg = o.msg; over = -1; hints = o.hints || 0
-        if (o.passing) passT.start(); else if (who === 1) botT.start()
-    }
-    Component.onCompleted: restore()
     Timer { id: hintT; interval: 8000; onTriggered: fk.clearHint() }
     Timer { interval: 500; running: root.page.indexOf("#hint") > 0; onTriggered: { if (!fk.rolled && fk.who === 0) fk.roll(); fk.showHint() } }
     function score(vals) {                    // points for a set where every die must count, else 0
@@ -70,8 +59,7 @@ Item {
     function liveIdx() { var o = []; for (var i = 0; i < 6; i++) if (live[i]) o.push(i); return o }
     function heldVals() { var o = []; for (var i = 0; i < 6; i++) if (held[i]) o.push(dice[i]); return o }
     readonly property int heldPts: score(heldVals())
-    function roll() { rollIn(); save() }
-    function rollIn() {
+    function roll() {
         if (over >= 0) return
         clearHint()
         if (rolled) { if (!heldPts) { msg = "Set aside scoring dice first"; return } lock() }
@@ -82,8 +70,7 @@ Item {
         else if (who === 0 && msg.indexOf("Hot") < 0) msg = ""
     }
     function lock() { turnPts += heldPts; var l = live.slice(); for (var i = 0; i < 6; i++) if (held[i]) l[i] = false; live = l; held = [false, false, false, false, false, false]; rolled = false }
-    function bank() { bankIn(); save() }
-    function bankIn() {
+    function bank() {
         clearHint()
         if (rolled) { if (!heldPts) return; lock() }
         var s = scores.slice(); s[who] += turnPts; scores = s; msg = (who ? "Tablet banks " : "You bank ") + turnPts; turnPts = 0
@@ -91,8 +78,7 @@ Item {
         passT.start()
     }
     Timer { id: passT; interval: 1400; onTriggered: { fk.who = 1 - fk.who; fk.live = [true, true, true, true, true, true]; fk.held = [false, false, false, false, false, false]; fk.rolled = false; fk.turnPts = 0
-                                                      if (fk.who === 1) botT.start(); else fk.msg = fk.msg + " · your turn"
-                                                      fk.save() } }
+                                                      if (fk.who === 1) botT.start(); else fk.msg = fk.msg + " · your turn" } }
     Timer { id: botT; interval: 900; onTriggered: {
         if (fk.who !== 1 || fk.over >= 0 || passT.running) return
         if (!fk.rolled) { fk.roll(); if (fk.rolled) botT.start(); return }
@@ -114,7 +100,7 @@ Item {
         Repeater { model: 6
             Die { width: 200; height: 200; v: fk.dice[index]; held: fk.held[index]; opacity: !fk.live[index] ? 0.25 : 1
                   Rectangle { visible: fk.hintIdx.indexOf(index) >= 0; anchors.fill: parent; anchors.margins: -10; radius: 34; color: "transparent"; border.width: 6; border.color: "black" }
-                  MouseArea { anchors.fill: parent; onClicked: if (fk.who === 0 && fk.rolled && fk.live[index]) { fk.clearHint(); var h = fk.held.slice(); h[index] = !h[index]; fk.held = h; fk.save() } } } } }
+                  MouseArea { anchors.fill: parent; onClicked: if (fk.who === 0 && fk.rolled && fk.live[index]) { fk.clearHint(); var h = fk.held.slice(); h[index] = !h[index]; fk.held = h } } } } }
     Column { anchors.top: dz.bottom; anchors.topMargin: 40; width: 858; spacing: 10
         Serif { anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(56); font.weight: Font.DemiBold
                 text: root.t("Turn: %1", fk.turnPts + (fk.rolled ? fk.heldPts : 0)); color: fk.heldPts ? root.green : "black" }
@@ -125,7 +111,7 @@ Item {
                text: root.t("1 = 100 · 5 = 50 · THREE OF A KIND = 100× (1s 1000) · EACH EXTRA DIE DOUBLES · STRAIGHT 1500 · THREE PAIRS 750") } }
     Row { anchors.bottom: parent.bottom; spacing: 18
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: fk.over >= 0 ? root.t("New game") : fk.rolled ? root.t("Keep & roll") : root.t("Roll"); filled: fk.who === 0 && (fk.over >= 0 || !fk.rolled || fk.heldPts > 0); dim: fk.who !== 0 && fk.over < 0
-              onClicked: { if (fk.over >= 0) { fk.scores = [0, 0]; fk.over = -1; fk.who = 0; fk.turnPts = 0; fk.hints = 0; fk.rolled = false; fk.live = [true, true, true, true, true, true]; fk.msg = "Roll the dice"; fk.save() } else if (fk.who === 0 && !passT.running) fk.roll() }
+              onClicked: { if (fk.over >= 0) { fk.scores = [0, 0]; fk.over = -1; fk.who = 0; fk.turnPts = 0; fk.hints = 0; fk.rolled = false; fk.live = [true, true, true, true, true, true]; fk.msg = "Roll the dice" } else if (fk.who === 0 && !passT.running) fk.roll() }
               Rectangle { visible: fk.hintIdx.length > 0 && !fk.hintBank; anchors.fill: parent; anchors.margins: -7; radius: 20; color: "transparent"; border.width: 6; border.color: root.accent } }
         Btn { width: fk.hintsOn ? 273 : 420; size: fk.hintsOn ? 30 : 32; label: root.t("Bank %1", fk.turnPts + (fk.rolled ? fk.heldPts : 0)); dim: fk.who !== 0 || (fk.turnPts + fk.heldPts) === 0
               onClicked: if (fk.who === 0 && fk.over < 0 && !passT.running && (fk.turnPts + fk.heldPts) > 0 && (!fk.rolled || fk.heldPts)) fk.bank()

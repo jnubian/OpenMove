@@ -1,17 +1,16 @@
 import QtQuick
 import Rmshell 1.0
 import "MapsLib.js" as M
-// Maps: offline OpenStreetMap maps, one per region, downloaded on request from download.mapsforge.org (Mapsforge
-// map files, saved as <home>/maps/<id>/region.map; our own map.omp packs copied by hand work too).
-// Home lists the maps found on the tablet (<home>/maps/*/pack.json, no network needed) and saved places;
-// the map is drawn by MapView (C++) and moves on drag (redrawn on release) with +/- and arrow
-// buttons; Search finds places in the open region (its name index is built right after the download); Save keeps a spot.
+// Maps: offline OpenStreetMap packs, one per region, downloaded on request from the release index.
+// Home lists the packs found on the tablet (<home>/maps/*/pack.json, no network needed) and saved places;
+// the map is drawn by MapView (C++, tiled pack) and moves on drag (redrawn on release) with +/- and arrow
+// buttons; Search finds places in the open region; Save keeps a spot.
 // Map data © OpenStreetMap contributors (ODbL).
 Item {
     id: mp
     anchors.fill: parent
-    readonly property int pageSize: 4           // search results and the like
-    readonly property int dlPageSize: 6         // maps and folders on the download screen
+    readonly property string indexUrl: "https://github.com/InstantlyMoist/OpenMove/releases/download/maps-1/packs.json"
+    readonly property int pageSize: 4
 
     property string screen: "home"              // home | map | search | download | saved
     property string openId: ""                  // the pack on the map
@@ -25,19 +24,17 @@ Item {
     property var localPacks: []                 // [{id, name, bytes, date, box}] read from <folder>/*/pack.json
     property var bookmarks: []
     property int bmPage: 0
-    property string dlPath: ""                  // the folder being browsed on the server: "" (continents), "europe/", "europe/germany/"
-    property var rows: []                       // what it holds: folders {dir, title, path} and maps (M.mapEntry)
-    property string listStatus: "loading"       // loading | ok | cached | error
-    property int listReq: 0
+    property var packs: M.validPacks(index.data)
     readonly property string folder: mv.mapsFolder
     readonly property bool hasInstalled: installed.length > 0
 
     Component.onCompleted: {
         bookmarks = JSON.parse(sys.readData("maps") || "{}").bookmarks || []
+        index.load()
         refresh()
         // screenshot hook: app:Maps#map opens the first installed region
         if (root.page.indexOf("#map") > 0 && installed.length) openPack(installed[0])
-        if (root.page.indexOf("#download") > 0) { screen = "download"; openDir((/#download=([a-z0-9\/-]*)/.exec(root.page) || ["", ""])[1]) }   // #download=europe/ for screenshots
+        if (root.page.indexOf("#download") > 0) screen = "download"
         if (root.page.indexOf("#search") > 0) screen = "search"   // for screenshots
     }
     Component.onDestruction: { if (dl.running) dl.cancel() }
@@ -49,38 +46,12 @@ Item {
         localPacks = list
         installed = got
     }
-    function packById(id) { for (var i = 0; i < rows.length; i++) if (!rows[i].dir && rows[i].id === id) return rows[i]; return null }
-    function cacheKey(path) { return "mapsdir-" + (path === "" ? "root" : path.replace(/\//g, "_")) }
-    // the listing of a server folder: the cached copy first (works offline), then the live one
-    function rowsOf(path, html) {
-        var out = [], list = M.parseListing(html)
-        for (var i = 0; i < list.length; i++) {
-            if (list[i].dir) out.push({ dir: true, title: list[i].title, path: path + list[i].href, date: list[i].date })
-            else { var e = M.mapEntry(path, list[i]); if (e) { e.dir = false; out.push(e) } }
-        }
-        return out
-    }
-    function openDir(path) {
-        dlPath = path; pg = 0; rows = []; listStatus = "loading"
-        try { var c = JSON.parse(sys.readData(cacheKey(path)) || "null"); if (c && c.rows && c.rows.length) { rows = c.rows; listStatus = "cached" } } catch (e) {}
-        var url = M.mapsUrl(path)
-        if (url === "") return
-        var x = new XMLHttpRequest(), id = ++listReq
-        x.onreadystatechange = function () {
-            if (x.readyState !== XMLHttpRequest.DONE || id !== listReq) return      // a newer page was opened meanwhile
-            var got = x.status === 200 ? rowsOf(path, x.responseText) : []
-            if (got.length) { rows = got; listStatus = "ok"; sys.writeData(cacheKey(path), JSON.stringify({ rows: got })) }
-            else listStatus = rows.length ? "cached" : "error"
-        }
-        x.open("GET", url); x.setRequestHeader("Api-User-Agent", "rmshell/1.0"); x.send()
-    }
-    function parentPath(path) { var p = path.replace(/\/$/, ""); var i = p.lastIndexOf("/"); return i < 0 ? "" : p.slice(0, i + 1) }
-    function dirTitle(path) { return path === "" ? root.t("Maps") : M.regionName(path.replace(/\/$/, "").split("/").pop()) }
+    function packById(id) { for (var i = 0; i < packs.length; i++) if (packs[i].id === id) return packs[i]; return null }
     function localById(id) { for (var i = 0; i < localPacks.length; i++) if (localPacks[i].id === id) return localPacks[i]; return null }
     function nameOf(id) { var l = localById(id); if (l) return l.name; var p = packById(id); return p ? p.name : id }
     function openPack(id, lon, lat, zoom) {
         openId = id
-        if (mv.packDir !== folder + "/" + id || !mv.loaded) mv.packDir = folder + "/" + id    // the same one stays loaded (its name index may be building)
+        mv.packDir = folder + "/" + id
         if (lon !== undefined) { vLon = lon; vLat = lat; vZoom = zoom }
         else if (mv.loaded && mv.box.minLon !== undefined) {
             var v = M.fitView(mv.box, 858, 1060); vLon = v.lon; vLat = v.lat; vZoom = Math.min(v.zoom, 14)
@@ -98,38 +69,26 @@ Item {
         var best = mv.nearestName(vLon, vLat)
         return best !== "" ? best : root.t("Spot %1", bookmarks.length + 1)
     }
-    function pageItems(list, size) { var n = size || pageSize; return list.slice(pg * n, pg * n + n) }
-    function pageCount(list, size) { return Math.max(1, Math.ceil(list.length / (size || pageSize))) }
+    function pageItems(list) { return list.slice(pg * pageSize, pg * pageSize + pageSize) }
+    function pageCount(list) { return Math.max(1, Math.ceil(list.length / pageSize)) }
 
     MapView { id: mv; visible: mp.screen === "map"; x: 0; y: 230; width: 858; height: 1060
               centerLon: mp.vLon; centerLat: mp.vLat; zoom: mp.vZoom }
 
     FileDownload { id: dl
         property string pack: ""
-        property var entry: null
         onFinished: (ok, text) => {
-            if (ok) {
-                // no checksum is published for these files: the Mapsforge header (magic, version, file size) has to agree
-                var f = mp.folder + "/" + pack + "/region.map"
-                if (!mv.verifyMapsforge(f)) { LineProcess.removePath(f); mp.msg = root.t("The downloaded file is damaged. Tap Download to try again."); return }
-                mv.writeMapsforgeInfo(pack, entry ? entry.name : pack, entry ? entry.url : "", entry ? entry.date : "")
-                mp.refresh()
-                mv.packDir = mp.folder + "/" + pack       // opens it quietly: this starts the name index for search
-                mp.msg = root.t("Downloaded %1.", mp.nameOf(pack))
-            }
+            if (ok) { var info = mp.packById(pack); mv.writePackInfo(pack, info ? info.name : pack, info ? info.version : ""); mp.msg = root.t("Downloaded %1.", mp.nameOf(pack)); mp.refresh() }
             else mp.msg = root.t("The download did not finish (%1). Check the Wi-Fi and tap Download again to carry on.", text)
         } }
-    function startDownload(e) {
-        if (dl.running) { msg = root.t("Wait for the current download to finish, or pause it."); return }
-        msg = ""; dl.pack = e.id; dl.entry = e
-        dl.start(e.url, folder + "/" + e.id + "/region.map", "")
-    }
+    // the index of available regions, cached so the list still shows offline
+    Net { id: index; url: mp.indexUrl; cacheName: "maps-index" }
 
     // ───────── HOME: installed regions, saved places ─────────
     Item {
         visible: mp.screen === "home"
         anchors.fill: parent
-        AppHeader { id: hd; title: root.t("Maps"); note: browser.portal ? root.t("WI-FI NEEDS LOGIN · OPEN ›") : sys.network.indexOf("Wi-Fi 1") === 0 ? root.t("ONLINE") : root.t("OFFLINE") }   // same test as the home screen
+        AppHeader { id: hd; title: root.t("Maps"); note: root.t("OFFLINE") }
         Text {
             id: intro; x: 40; y: 150; width: 778; wrapMode: Text.WordWrap
             font.family: root.sans; font.pixelSize: root.fs(28); color: "black"
@@ -155,7 +114,7 @@ Item {
             }
         }
         Btn { id: dlBtn; x: 40; y: regionList.y + regionList.height + 30; width: 778; height: 92; size: 30
-              label: root.t("Download maps"); onClicked: { mp.openDir(""); mp.screen = "download" } }
+              label: root.t("Download maps"); onClicked: { mp.pg = 0; mp.screen = "download" } }
         Text {
             id: savedHead; x: 40; y: dlBtn.y + dlBtn.height + 36; font.family: root.sans; font.pixelSize: root.fs(22)
             font.weight: Font.Bold; font.letterSpacing: 3; color: "#777"; text: root.t("SAVED PLACES")
@@ -185,55 +144,48 @@ Item {
                text: root.t("Map data © OpenStreetMap contributors (ODbL).") }
     }
 
-    // ───────── DOWNLOAD: browse download.mapsforge.org (continent, country, region) ─────────
+    // ───────── DOWNLOAD: the regions on offer ─────────
     Item {
         visible: mp.screen === "download"
         anchors.fill: parent
         AppHeader { title: root.t("Maps"); note: root.t("DOWNLOAD") }
-        Btn { x: 40; y: 140; width: 778; height: 84; size: 26
-              label: mp.dlPath === "" ? root.t("‹ Back to my maps") : mp.parentPath(mp.dlPath) === "" ? root.t("‹ Back to all continents") : root.t("‹ Back to %1", mp.dirTitle(mp.parentPath(mp.dlPath)))
-              onClicked: { if (mp.dlPath === "") mp.screen = "home"; else mp.openDir(mp.parentPath(mp.dlPath)) } }
+        Btn { x: 40; y: 140; width: 778; height: 84; size: 26; label: root.t("‹ Back to my maps"); onClicked: mp.screen = "home" }
         Text { id: dlIntro; x: 40; y: 244; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(26)
-               text: mp.rows.length ? (mp.dlPath === "" ? root.t("Pick a continent, then a country or region. Each map is saved on the tablet, so you can use it without Wi-Fi. A download can be paused and carried on later.")
-                                                         : root.t("%1: pick a country or region. Big countries are large files.", mp.dirTitle(mp.dlPath)))
-                                    : mp.listStatus === "loading" ? root.t("Loading the list of maps ...")
-                                    : root.t("The list of maps could not be loaded. Connect to Wi-Fi and try again.") }
-        Btn { x: 40; y: dlIntro.y + dlIntro.height + 10; width: 300; height: 70; size: 26; visible: mp.listStatus === "error"; label: root.t("Try again"); onClicked: mp.openDir(mp.dlPath) }
-        Text { x: 40; y: dlIntro.y + dlIntro.height + 14; width: 778; wrapMode: Text.WordWrap; visible: mp.msg !== "" && mp.listStatus !== "error"
+               text: mp.packs.length ? root.t("Pick a region. Each one is saved on the tablet, so you can use it without Wi-Fi. A download can be paused and carried on later.")
+                                      : root.t("The list of regions could not be loaded. Connect to Wi-Fi and try again.") }
+        Text { x: 40; y: dlIntro.y + dlIntro.height + 14; width: 778; wrapMode: Text.WordWrap; visible: mp.msg !== ""
                font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: mp.msg }
         Column {
-            x: 40; y: 430; width: 778; spacing: 14
+            x: 40; y: 470; width: 778; spacing: 18
             Repeater {
-                model: mp.pageItems(mp.rows, mp.dlPageSize)
+                model: mp.pageItems(mp.packs)
                 Rectangle {
-                    width: 778; height: 150; radius: 14; border.width: 3; border.color: "black"
-                    readonly property bool have: !modelData.dir && mp.installed.indexOf(modelData.id) >= 0
-                    readonly property bool busy: !modelData.dir && dl.running && dl.pack === modelData.id
-                    readonly property bool upd: have && M.hasUpdate(mp.localById(modelData.id), modelData)
-                    Text { x: 24; y: 18; width: 410; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(36); font.weight: Font.DemiBold
-                           text: modelData.title !== undefined ? modelData.title : modelData.name }
-                    Text { x: 24; y: 80; width: 410; elide: Text.ElideRight; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
-                           text: busy ? (dl.total > 0 ? root.t("Downloading %1%", Math.round(dl.received / dl.total * 100)) : root.t("Downloading ..."))
-                               : modelData.dir ? root.t("Regions inside")
-                               : (have ? root.t("On the tablet") + "  ·  " : "") + M.sizeLabel(modelData.bytes) + (!have && modelData.date ? "  ·  " + modelData.date.slice(0, 10) : "") }
-                    Btn { x: 450; y: 36; width: 304; height: 78; size: 28; visible: modelData.dir; label: root.t("Open ›"); filled: true; onClicked: mp.openDir(modelData.path) }
-                    Btn { x: 450; y: 36; width: 304; height: 78; size: 28; visible: !modelData.dir && !busy; dim: dl.running   // one download at a time
-                          label: !have ? root.t("Download") : upd ? root.t("Update") : root.t("Download again"); filled: !have || upd
-                          onClicked: mp.startDownload(modelData) }
-                    Btn { x: 450; y: 36; width: 304; height: 78; size: 28; visible: busy; label: root.t("Pause"); onClicked: dl.cancel() }
+                    width: 778; height: 200; radius: 14; border.width: 3; border.color: "black"
+                    readonly property bool have: mp.installed.indexOf(modelData.id) >= 0
+                    readonly property bool busy: dl.running && dl.pack === modelData.id
+                    Text { x: 28; y: 22; width: 720; elide: Text.ElideRight; font.family: root.serif; font.pixelSize: root.fs(40); font.weight: Font.DemiBold
+                           text: modelData.name }
+                    Text { x: 28; y: 78; font.family: root.sans; font.pixelSize: root.fs(24); color: "#444"
+                           text: M.sizeLabel(modelData.bytes) + (modelData.region ? "  ·  " + modelData.region : "") + (have ? "  ·  " + root.t("on the tablet") : "") }
+                    Text { x: 28; y: 116; width: 720; font.family: root.sans; font.pixelSize: root.fs(22); color: "#777"; visible: busy
+                           text: dl.total > 0 ? root.t("Downloading %1%", Math.round(dl.received / dl.total * 100)) : root.t("Downloading ...") }
+                    Btn { x: 28; y: 110; width: 330; height: 80; size: 28; visible: !busy; dim: dl.running   // one download at a time
+                          label: !have ? root.t("Download") : M.hasUpdate(mp.localById(modelData.id), modelData) ? root.t("Update") : root.t("Download again"); filled: !have
+                          onClicked: { if (dl.running) { mp.msg = root.t("Wait for the current download to finish, or pause it."); return } mp.msg = ""; dl.pack = modelData.id; dl.start(modelData.url, mp.folder + "/" + modelData.id + "/map.omp", modelData.sha256) } }
+                    Btn { x: 380; y: 110; width: 330; height: 80; size: 28; visible: busy; label: root.t("Pause"); onClicked: dl.cancel() }
                 }
             }
         }
         Row {
-            x: 40; y: 1430; spacing: 18; visible: mp.rows.length > mp.dlPageSize
-            Btn { width: 250; height: 80; size: 28; label: root.t("‹ Prev"); dim: mp.pg === 0; onClicked: if (mp.pg > 0) mp.pg-- }
-            Text { width: 200; height: 80; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-                   font.family: root.sans; font.pixelSize: root.fs(26); text: (mp.pg + 1) + " / " + mp.pageCount(mp.rows, mp.dlPageSize) }
-            Btn { width: 250; height: 80; size: 28; label: root.t("Next ›"); dim: mp.pg >= mp.pageCount(mp.rows, mp.dlPageSize) - 1
-                  onClicked: if (mp.pg < mp.pageCount(mp.rows, mp.dlPageSize) - 1) mp.pg++ }
+            x: 40; y: 1420; spacing: 18; visible: mp.packs.length > mp.pageSize
+            Btn { width: 250; height: 90; size: 28; label: root.t("‹ Prev"); dim: mp.pg === 0; onClicked: if (mp.pg > 0) mp.pg-- }
+            Text { width: 200; height: 90; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+                   font.family: root.sans; font.pixelSize: root.fs(26); text: (mp.pg + 1) + " / " + mp.pageCount(mp.packs) }
+            Btn { width: 250; height: 90; size: 28; label: root.t("Next ›"); dim: mp.pg >= mp.pageCount(mp.packs) - 1
+                  onClicked: if (mp.pg < mp.pageCount(mp.packs) - 1) mp.pg++ }
         }
-        Text { x: 40; y: 1520; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(18); color: "#777"
-               text: root.t("Maps come from download.mapsforge.org (Mapsforge), built from OpenStreetMap: © OpenStreetMap contributors (ODbL). Downloads are large: use Wi-Fi.") }
+        Text { x: 40; y: 1530; width: 778; wrapMode: Text.WordWrap; font.family: root.sans; font.pixelSize: root.fs(18); color: "#777"
+               text: root.t("Maps come from OpenStreetMap, © OpenStreetMap contributors (ODbL). Downloads are large: use Wi-Fi.") }
     }
 
     // ───────── MAP: drawing, pan, zoom, search, save ─────────
@@ -274,10 +226,8 @@ Item {
         readonly property var scaleBar: M.scaleBar(mp.vLat, mp.vZoom, 240, root.imperial)
         Rectangle { x: 24; y: 1450; width: mapScreen.scaleBar.px; height: 10; color: "black" }
         Text { x: 24; y: 1462; font.family: root.sans; font.pixelSize: root.fs(24); color: "black"; text: mapScreen.scaleBar.label }
-        Text { x: 24; y: 1500; width: 810; visible: mv.searchState === "building"; font.family: root.sans; font.pixelSize: root.fs(22); color: "#444"
-               text: root.t("Preparing search … %1%", mv.searchProgress) }
         Text { x: 24; y: 1530; width: 810; font.family: root.sans; font.pixelSize: root.fs(18); color: "#444"
-               text: mp.nameOf(mp.openId) + "  ·  " + root.t("Map data © OpenStreetMap contributors") + (mv.format === "mapsforge" ? "  ·  mapsforge.org" : "") }
+               text: mp.nameOf(mp.openId) + "  ·  " + root.t("Map data © OpenStreetMap contributors") }
     }
 
     // ───────── SEARCH: type a place, pick it ─────────
@@ -290,9 +240,7 @@ Item {
         Rectangle { x: 24; y: 226; width: 810; height: 84; border.width: 3; border.color: "black"; radius: 12
                     Text { anchors.fill: parent; anchors.margins: 18; verticalAlignment: Text.AlignVCenter; font.family: root.sans; font.pixelSize: root.fs(34)
                            text: kb.text === "" ? root.t("Search…") : kb.text; color: kb.text === "" ? "#888" : "black" } }
-        Text { x: 24; y: 330; width: 810; wrapMode: Text.WordWrap; visible: mp.msg !== "" || mv.searchState !== "ready"; font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent
-               text: mv.searchState === "building" ? root.t("Preparing search … %1%. The map works meanwhile; search starts working when this is done.", mv.searchProgress)
-                   : mv.searchState === "none" ? root.t("Search is not available for this map.") : mp.msg }
+        Text { x: 24; y: 330; width: 810; wrapMode: Text.WordWrap; visible: mp.msg !== ""; font.family: root.sans; font.pixelSize: root.fs(24); color: root.accent; text: mp.msg }
         Column {
             x: 24; y: 330; width: 810; spacing: 12
             Repeater {

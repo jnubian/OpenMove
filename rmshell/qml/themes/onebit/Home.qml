@@ -34,7 +34,7 @@ Item {
     // ── today window ──
     Win { id: today; x: 40; y: 90; width: 874; height: 500; title: root.t("TODAY"); showClose: false
         Text { x: 34; y: 8; text: root.longDate(root.now); font.family: px.name; font.pixelSize: root.fs(30); font.weight: Font.Bold }
-        Text { x: 24; y: 36; width: 516; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: px.name; font.pixelSize: root.fs(190, true); font.weight: Font.Bold }
+        Text { x: 24; y: 36; text: root.clock(root.now); font.family: px.name; font.pixelSize: root.fs(190); font.weight: Font.Bold }
         Rectangle { x: 548; y: 14; width: 2; height: 262; color: "black" }
         Column { x: 574; y: 14; spacing: 0; width: 270
             Text { text: root.t("WEATHER"); font.family: ft.name; font.pixelSize: root.fs(20) }
@@ -68,28 +68,25 @@ Item {
             MouseArea { anchors.fill: parent; onClicked: root.openBrowser("portal") } }
     }
 
-    // ── information windows: the two panels picked in Settings > Home screen ──
-    // "models" shows the headlines and "nearby112" the today panel here
-    readonly property string topMode: root.homeTop === "forecast" ? "forecast" : root.homeTop === "notebooks" ? "notebooks" : root.homeTop === "none" ? "" : "headlines"
-    readonly property string botMode: root.homeBottom === "notebooks" ? "notebooks" : root.homeBottom === "none" ? "" : "today"
-    readonly property real infoTop: 622
-    readonly property real infoRoom: iconsY - 14 - infoTop
-    readonly property real iconsY: 1180
-    readonly property real topH: topMode === "" ? 0 : botMode === "" ? infoRoom : (infoRoom - 16) / 2
-    readonly property real botH: botMode === "" ? 0 : topMode === "" ? infoRoom : (infoRoom - 16) / 2
-    function titleFor(m) { return m === "headlines" ? root.t("HEADLINES") : m === "forecast" ? root.t("THIS WEEK") : m === "notebooks" ? root.t("NOTEBOOKS") : root.t("TODAY") }
-    function openFor(m) { m === "headlines" ? root.go("news") : m === "forecast" ? root.go("weather") : m === "notebooks" ? sys.openNotebooks() : root.go("app:Quotes") }
-    Win { id: topWin; visible: topMode !== ""; x: 40; y: infoTop; width: 874; height: topH; title: titleFor(topMode); showClose: false
-        Info { mode: topMode } }
-    MouseArea { visible: topMode !== ""; x: 40; y: infoTop; width: 874; height: 46; onClicked: openFor(topMode) }
-    Win { id: botWin; visible: botMode !== ""; x: 40; y: infoTop + (topMode === "" ? 0 : topH + 16); width: 874; height: botH; title: titleFor(botMode); showClose: false
-        Info { mode: botMode } }
-    MouseArea { visible: botMode !== ""; x: 40; y: botWin.y; width: 874; height: 46; onClicked: openFor(botMode) }
+    // ── news window ──
+    Win { id: news; x: 40; y: 626; width: 874; height: 384; title: root.t("HEADLINES"); showClose: false
+        Column { x: 0; y: 4; width: parent.width
+            Repeater { model: (root.newsData || []).slice(0, 4)
+                Item { width: news.width - 4; height: 82
+                    Rectangle { visible: index > 0; width: parent.width; height: 2; color: "black" }
+                    Rectangle { x: 26; y: 33; width: 14; height: 14; color: "black" }
+                    Text { x: 62; y: 8; width: parent.width - 90; height: 68; wrapMode: Text.Wrap; maximumLineCount: 2; elide: Text.ElideRight
+                           verticalAlignment: Text.AlignVCenter; text: modelData.title; font.family: px.name; font.pixelSize: root.fs(27); lineHeight: 0.9 }
+                    MouseArea { anchors.fill: parent; onClicked: root.openReader(modelData.title, modelData.source || modelData.feed, modelData.summary || "", modelData.link || "") }
+                }
+            }
+        }
+    }
 
     // ── desktop icons ──
-    Grid { x: 40; y: iconsY; columns: 5; columnSpacing: 0; rowSpacing: 0
+    Grid { x: 40; y: 1042; columns: 5; columnSpacing: 0; rowSpacing: 0
         Repeater { model: root.homeApps
-            Item { width: 175; height: 166
+            Item { width: 175; height: 196
                 readonly property bool isSleep: modelData.page === "sleep"
                 Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 4; width: 96; height: 96; color: "white" }
                 PixIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 12; kind: isSleep ? "trash" : kindFor(modelData.label); px: 5 }
@@ -98,7 +95,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
         }
-        Item { width: 175; height: 166; visible: !hasAppsFav()
+        Item { width: 175; height: 196; visible: !hasAppsFav()
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 4; width: 96; height: 96; color: "white" }
             PixIcon { anchors.horizontalCenter: parent.horizontalCenter; y: 12; kind: "folder"; px: 5 }
             Rectangle { anchors.horizontalCenter: parent.horizontalCenter; y: 114; width: 140; height: 40; color: "black"
@@ -107,8 +104,8 @@ Item {
     }
 
     // ── lamp window ──
-    Win { x: 40; y: 1526; width: 874; height: 126; title: root.t("LAMP"); showClose: false
-        Row { x: 30; y: 6; spacing: 0
+    Win { x: 40; y: 1490; width: 874; height: 150; title: root.t("LAMP"); showClose: false
+        Row { x: 30; y: 20; spacing: 0
             PixIcon { kind: "sun"; px: 4; anchors.verticalCenter: parent.verticalCenter }
             Item { width: 18; height: 1 }
             Repeater { model: 10

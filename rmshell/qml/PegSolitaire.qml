@@ -1,6 +1,5 @@
 import QtQuick
 import "PegSolitaire.js" as P
-import "GameSave.js" as GS
 Item {
     id: pg
     property var b: []                        // 49 cells: -1 off board, 0 hole, 1 peg
@@ -17,21 +16,10 @@ Item {
         var h = P.hint(b)
         if (!h) { hintJump = null; hintText = root.t("No hint: no jump is left. Undo or start again."); return }
         if (h.hopeless) { hintJump = null; hintText = root.t("No hint: one peg can no longer be reached. Undo or start again."); return }
-        hintJump = { from: h.from, to: h.to }; hints++; hintTimer.restart(); saveGame()
+        hintJump = { from: h.from, to: h.to }; hints++; hintTimer.restart()
         hintText = h.win ? root.t("Jump the ringed peg into the ringed hole: a win is still possible") : root.t("Try the ringed jump. I could not check that it wins")
     }
-    // the board in progress (pegs, undo history), saved after every jump; "" once one peg is left
-    function saveGame() {
-        sys.writeData("pegsolitaire_game", b.length !== 49 || pegs <= 1 ? "" : JSON.stringify({ b: b, hist: hist.slice(-40), hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("pegsolitaire_game"), function(o) { return GS.isArr(o.b, 49) && GS.isArr(o.hist)
-            && o.b.every(function(v) { return v === -1 || v === 0 || v === 1 }) && o.b.filter(function(v) { return v === 1 }).length > 1 })
-        if (!o) return false
-        b = o.b; hist = o.hist.filter(function(h) { return GS.isArr(h, 49) }); hints = o.hints || 0; sel = -1; clearHint()
-        return true
-    }
-    function reset() { clearHint(); hints = 0; b = P.start(); sel = -1; hist = []; saveGame() }
+    function reset() { clearHint(); hints = 0; b = P.start(); sel = -1; hist = [] }
     function jumps(i) { return P.jumps(b, i) }
     // won | stuck (no jump left) | hopeless (jumps left but one peg can't be reached any more) | play
     readonly property string phase: b.length ? P.status(b) : "play"
@@ -42,10 +30,9 @@ Item {
         if (sel < 0 || b[i] !== 0) return
         var j = jumps(sel).filter(function(x) { return x[0] === i }); if (!j.length) return
         hist = hist.concat([b.slice()]); var a = b.slice(); a[sel] = 0; a[j[0][1]] = 0; a[i] = 1; b = a; sel = jumps(i).length ? i : -1
-        saveGame()
     }
     Timer { id: hintTimer; interval: 8000; onTriggered: pg.clearHint() }
-    Component.onCompleted: { if (!restoreGame()) reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(giveHint) }
     AppHeader { id: hd; title: root.t("Peg Solitaire"); note: pg.stuck ? (pg.phase === "stuck" ? root.t("NO MOVES LEFT") : root.t("NO WAY TO WIN")) + root.t(" · %1 PEGS", pg.pegs) : pg.pegs === 1 && pg.hints > 0 ? (pg.hints === 1 ? root.t("ONE PEG · 1 HINT") : root.t("ONE PEG · %1 HINTS", pg.hints)) : root.t("%1 PEGS LEFT", pg.pegs) }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 6; width: 858; wrapMode: Text.WordWrap; horizontalAlignment: Text.AlignHCenter; font.pixelSize: root.fs(30); color: "#777"
             text: root.t("Jump a peg over a neighbour into an empty hole · finish with one peg in the centre") }
@@ -64,7 +51,7 @@ Item {
             color: pg.pegs === 1 ? root.green : pg.stuck ? root.accent : "black"
             text: pg.pegs === 1 ? (pg.b[24] === 1 ? root.t("Perfect — centre peg!") : root.t("One peg left!")) : pg.phase === "stuck" ? root.t("No moves left. Undo or start again.") : pg.phase === "hopeless" ? root.t("One peg is out of reach. Undo or start again.") : pg.hintText }
     Row { anchors.bottom: parent.bottom; spacing: pg.hintsOn ? 12 : 18
-        Btn { width: pg.hintsOn ? 274 : 420; label: root.t("Undo"); dim: !pg.hist.length; onClicked: if (pg.hist.length) { pg.clearHint(); pg.b = pg.hist[pg.hist.length - 1]; pg.hist = pg.hist.slice(0, -1); pg.sel = -1; pg.saveGame() } }
+        Btn { width: pg.hintsOn ? 274 : 420; label: root.t("Undo"); dim: !pg.hist.length; onClicked: if (pg.hist.length) { pg.clearHint(); pg.b = pg.hist[pg.hist.length - 1]; pg.hist = pg.hist.slice(0, -1); pg.sel = -1 } }
         Btn { visible: pg.hintsOn; width: 274; label: root.t("Hint"); dim: pg.pegs <= 1; onClicked: pg.giveHint() }
         NewBtn { width: pg.hintsOn ? 274 : 420; caption: root.t("Restart"); filledWhen: pg.stuck || pg.pegs === 1; busy: pg.hist.length > 0 && !pg.stuck && pg.pegs > 1; onConfirmed: pg.reset() } }
 }

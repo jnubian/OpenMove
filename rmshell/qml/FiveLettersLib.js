@@ -16,9 +16,9 @@ function score(guess, answer) {
 }
 function dayNumber(d) { return Math.floor((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate())) / 86400000) }
 function dateKey(d) { return d.getFullYear() + "-" + ("0" + (d.getMonth() + 1)).slice(-2) + "-" + ("0" + d.getDate()).slice(-2) }
-function dailyWord(d, list) {
-    var n = dayNumber(d), a = list || answers
-    return a[(n * 7919 + 13) % a.length]
+function dailyWord(d) {
+    var n = dayNumber(d)
+    return answers[(n * 7919 + 13) % answers.length]
 }
 // keyboard letter states from guesses: best state per letter
 function letterStates(guesses, answer) {
@@ -32,9 +32,8 @@ function letterStates(guesses, answer) {
 
 // Hint: a good next guess from the common word list that fits every clue so far.
 // Returns {word, left} (left = how many words still fit) or null.
-function hint(guesses, answer, list, opener) {
-    var first = opener || "crane"
-    if (!guesses.length) return { word: list.indexOf(first) >= 0 ? first : list[0], left: list.length }
+function hint(guesses, answer, list) {
+    if (!guesses.length) return { word: list.indexOf("crane") >= 0 ? "crane" : list[0], left: list.length }
     var fb = guesses.map(function(g) { return score(g, answer).join("") })
     var cands = list.filter(function(w) {
         for (var i = 0; i < guesses.length; i++) if (score(guesses[i], w).join("") !== fb[i]) return false
@@ -53,4 +52,4 @@ function hint(guesses, answer, list, opener) {
     return { word: best, left: cands.length }
 }
 
-if (typeof module !== "undefined") module.exports = { answers: answers, score: score, hint: hint, dailyWord: dailyWord }
+if (typeof module !== "undefined") module.exports = { answers: answers, score: score, hint: hint }

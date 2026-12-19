@@ -2,7 +2,6 @@ import QtQuick
 import "Cards.js" as C
 import "TriPeaks.js" as TP
 import "CardHints.js" as HI
-import "Resume.js" as R
 Item {
     id: tp
     readonly property var geo: TP.layout()
@@ -54,23 +53,14 @@ Item {
     function undo() {
         if (done || !hist.length) return
         var h = hist.slice(), o = JSON.parse(h.pop()); hist = h
-        tab = o.t; stock = o.s; waste = o.w; streak = o.k; score = o.sc; peaks = o.p; msg = o.m; save()
+        tab = o.t; stock = o.s; waste = o.w; streak = o.k; score = o.sc; peaks = o.p; msg = o.m
     }
-    function save() { sys.writeData("tripeaks", JSON.stringify({ best: best, games: games, clears: clears,
-        game: { tab: tab, stock: stock, waste: waste, streak: streak, score: score, peaks: peaks, done: done, msg: msg, hist: hist, hints: hints } })) }
-    // A game in progress is picked up again where it was left (a finished game starts fresh, as before).
-    function restoreGame(o) {
-        var g = o && o.game
-        if (!R.check(g, { tab: "array", stock: "array", waste: "array", streak: "number", score: "number", peaks: "number", done: "boolean", msg: "string", hist: "array" }) || g.done || g.tab.length !== 28 || !g.waste.length) return false
-        tab = g.tab; stock = g.stock; waste = g.waste; streak = g.streak; score = g.score; peaks = g.peaks; done = false; msg = g.msg; hist = g.hist; hints = g.hints || 0
-        return true
-    }
+    function save() { sys.writeData("tripeaks", JSON.stringify({ best: best, games: games, clears: clears })) }
     function deal() {
         hints = 0
         var d = C.deck(1)
         tab = d.splice(0, 28); waste = [d.pop()]; stock = d
         streak = 0; score = 0; peaks = 0; done = false; hist = []; msg = root.t("Tap a card one higher or lower than the waste card.")
-        save()
     }
     function play(i) {
         if (!playable(i)) return
@@ -81,13 +71,13 @@ Item {
         msg = root.t("Streak %1 · +%2", streak, pts)
         if (i < 3) { peaks++; pts += 30 * peaks; msg += " · " + root.t("peak cleared, +%1", 30 * peaks) }
         score += pts
-        after(); save()
+        after()
     }
     function draw() {
         if (done || !stock.length) return
         snap()
         var s = stock.slice(), c = s.pop(); stock = s; waste = waste.concat([c]); streak = 0; msg = root.t("Streak broken.")
-        after(); save()
+        after()
     }
     function after() {
         var cleared = rem === 0
@@ -101,9 +91,8 @@ Item {
         }
     }
     Component.onCompleted: {
-        var o = null
-        try { o = JSON.parse(sys.readData("tripeaks") || "null"); if (o) { best = o.best || 0; games = o.games || 0; clears = o.clears || 0 } } catch (e) {}
-        if (!restoreGame(o)) deal()
+        try { var o = JSON.parse(sys.readData("tripeaks") || "null"); if (o) { best = o.best || 0; games = o.games || 0; clears = o.clears || 0 } } catch (e) {}
+        deal()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
     AppHeader { id: hd; title: root.t("TriPeaks"); note: (tp.stuck ? root.t("NO MOVES LEFT") : root.t("%1 PTS · BEST %2", tp.score, tp.best)) + (tp.done ? tp.hintNote : "") }
@@ -122,7 +111,7 @@ Item {
     Row { id: piles; anchors.top: board.bottom; anchors.topMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; spacing: 60
         Item { width: 160; height: 224
             Rectangle { anchors.fill: parent; radius: 16; color: "transparent"; border.color: "#bbb"; border.width: 3
-                Text { anchors.centerIn: parent; text: "×"; font.family: "DejaVu Sans"; font.pixelSize: 70; color: "#bbb" } }
+                Text { anchors.centerIn: parent; text: "×"; font.family: "Noto Sans"; font.pixelSize: 70; color: "#bbb" } }
             Card { visible: tp.stock.length > 0; up: false; s: 1.33 }
             Rectangle { visible: tp.hm !== null && tp.hm.draw === true; anchors.fill: parent; anchors.margins: -6; radius: 18; color: "transparent"; border.width: 5; border.color: root.accent }
             Caps { anchors.top: parent.bottom; anchors.topMargin: 10; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("STOCK %1", tp.stock.length); color: "#777"; font.pixelSize: root.fs(18) }

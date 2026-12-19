@@ -1,6 +1,5 @@
 import QtQuick
 import "WaterSort.js" as W
-import "GameSave.js" as GS
 Item {
     id: ws
     readonly property var names: [root.t("Easy"), root.t("Medium"), root.t("Hard")]
@@ -30,20 +29,6 @@ Item {
     readonly property bool stuck: tb.length > 0 && !done && W.status(tb) === "stuck"
 
     function save() { sys.writeData("watersort", JSON.stringify({ level: level, best: best, wins: wins })) }
-    // the level in progress (tubes, undo history, moves), saved after every pour; "" once sorted
-    function saveGame() {
-        sys.writeData("watersort_game", done || !tb.length ? "" : JSON.stringify({ level: level, tb: tb, start: start, hist: hist.slice(-60), moves: moves, optimal: optimal, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("watersort_game"), function(o) { return GS.isInt(o.level, 0, 2) && GS.isArr(o.tb) && o.tb.length > 0
-            && GS.isArr(o.start, o.tb.length) && GS.isArr(o.hist) && !W.solved(o.tb) })
-        if (!o) return false
-        level = o.level; tb = o.tb; start = o.start; moves = o.moves || 0; optimal = o.optimal || 0; hints = o.hints || 0
-        hist = o.hist.filter(function(h) { return GS.isArr(h, o.tb.length) })
-        sel = -1; hintF = -1; hintT = -1
-        msg = root.t("Tap a tube to lift its top colour, then tap a tube to pour it")
-        return true
-    }
     function mk(lv) {
         level = lv
         var g = W.generate(colourCounts[lv])
@@ -52,7 +37,6 @@ Item {
         optimal = g.optimal
         hist = []; sel = -1; moves = 0; hintF = -1; hintT = -1; hints = 0
         msg = root.t("Tap a tube to lift its top colour, then tap a tube to pour it")
-        saveGame()
     }
     function commit(nt) {
         var h = hist.slice(); h.push(tb); hist = h.slice(-200)
@@ -66,7 +50,6 @@ Item {
                             : root.t("Sorted in %1 moves. Shuffle again or try a harder level", moves)
             sel = -1
         }
-        saveGame()
     }
     function tap(i) {
         if (done) return
@@ -87,13 +70,11 @@ Item {
         var h = hist.slice(); var prev = h.pop()
         hist = h; tb = prev; moves = Math.max(0, moves - 1); sel = -1; hintF = -1; hintT = -1
         msg = root.t("Undone")
-        saveGame()
     }
     function restart() {
         tb = start.map(function (x) { return x.slice() })
         hist = []; sel = -1; moves = 0; hintF = -1; hintT = -1
         msg = root.t("Level restarted")
-        saveGame()
     }
     function giveHint() {
         if (done) return
@@ -102,7 +83,7 @@ Item {
         if (!plan || plan.length === 0) { msg = root.t("No hint: could not find a way to finish from here. Try undoing."); return }
         hintF = plan[0].f; hintT = plan[0].t; sel = -1
         msg = root.t("Pour tube %1 into tube %2 (the ringed tubes)", hintF + 1, hintT + 1)
-        hints++; hintTimer.restart(); saveGame()
+        hints++; hintTimer.restart()
     }
 
     Timer { id: hintTimer; interval: 8000; onTriggered: { ws.hintF = -1; ws.hintT = -1 } }
@@ -115,7 +96,7 @@ Item {
             if (d.wins && d.wins.length === 3) wins = d.wins
             if (d.level !== undefined) lv = d.level
         } catch (e) {}
-        if (!restoreGame()) mk(lv)
+        mk(lv)
     }
 
     AppHeader { id: hd; title: root.t("Water Sort"); note: ws.stuck ? root.t("NO MOVES LEFT") : ws.names[ws.level].toUpperCase() + " · " + (ws.done && ws.hints > 0 ? (ws.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", ws.hints)) : root.t("%1 SORTED", ws.wins[ws.level])) }

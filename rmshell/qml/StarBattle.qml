@@ -1,7 +1,6 @@
 import QtQuick
 import "HintsLogic.js" as HL
 import "StarBattleLib.js" as L
-import "GameSave.js" as GS
 Item {
     id: sw
     property int n: 8
@@ -39,7 +38,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.starBattle(sw.n, sw.reg, sw.st)
-        if (!hintText && h.kind !== "none") { hints++; saveGame() }
+        if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
         hintTimer.restart()
     }
@@ -47,17 +46,6 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onStChanged: clearHint()
     function save() { sys.writeData("starbattle", JSON.stringify(rec)) }
-    // the game in progress, saved after every move (own data name; the stats above stay as they were)
-    function saveGame() {
-        sys.writeData("starbattle_game", solved ? "" : JSON.stringify({ n: n, reg: reg, st: st, hints: hints, el: GS.elapsedSec(Date.now(), startT) }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("starbattle_game"), function(o) { return sizes.indexOf(o.n) >= 0 && GS.isArr(o.reg, o.n * o.n) && GS.isArr(o.st, o.n * o.n) })
-        if (!o) return false
-        n = o.n; reg = o.reg; st = o.st; hints = o.hints || 0
-        solved = false; startT = GS.startFor(Date.now(), o.el); clearHint(); refresh()
-        return !solved
-    }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function starArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
     function refresh() {
@@ -65,7 +53,6 @@ Item {
         res = r
         if (r.ok && !solved) finish()
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (r.msg || "Keep going")
-        saveGame()
     }
     function finish() {
         solved = true
@@ -102,7 +89,7 @@ Item {
     }
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("starbattle") || "{}") } catch (e) { rec = {} }
-        if (!restoreGame()) newPuzzle()
+        newPuzzle()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 
@@ -136,7 +123,7 @@ Item {
                 Text {
                     visible: parent.sv === 1
                     anchors.centerIn: parent; text: "★"
-                    font.family: "DejaVu Sans"; font.pixelSize: Math.floor(sw.cs * 0.62)
+                    font.family: "Noto Sans"; font.pixelSize: Math.floor(sw.cs * 0.62)
                     color: parent.err ? root.accent : "black"
                 }
                 Text {

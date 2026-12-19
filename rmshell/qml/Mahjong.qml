@@ -1,6 +1,5 @@
 import QtQuick
 import "Mahjong.js" as M
-import "GameSave.js" as GS
 Item {
     id: mj
     // 20 tile faces, 4 of each: three coloured number suits 1–6 + two symbol rows
@@ -35,43 +34,28 @@ Item {
         }
         return null
     }
-    // the layout in progress (every tile and whether it is gone), saved after every match; "" once cleared
-    function saveGame() {
-        sys.writeData("mahjong_game", !tiles.length || remaining === 0 ? "" : JSON.stringify({ tiles: tiles, sel: sel, pairs: pairs, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("mahjong_game"), function(o) { var n = layout().length
-            return GS.isArr(o.tiles, n) && o.tiles.every(function(t) { return t && GS.isInt(t.l, 0, 20) && GS.isInt(t.r, 0, 40) && GS.isInt(t.c, 0, 40) && GS.isInt(t.f, 0, 19) })
-                && o.tiles.some(function(t) { return !t.gone }) })
-        if (!o) return false
-        tiles = o.tiles.map(function(t) { return { l: t.l, r: t.r, c: t.c, f: t.f, gone: !!t.gone } })
-        sel = GS.isInt(o.sel, 0, tiles.length - 1) && !tiles[o.sel].gone ? o.sel : -1
-        pairs = o.pairs || 0; hints = o.hints || 0; clearHint()
-        return true
-    }
     function clearHint() { hintA = hintB = -1; hintText = "" }
-    function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hints = 0; clearHint(); saveGame() }
+    function newGame() { tiles = deal(layout()); sel = -1; pairs = 0; hints = 0; clearHint() }
     function shuffleLeft() { var rest = tiles.filter(function(t) { return !t.gone }); var d = deal(rest); if (!d) { hintText = root.t("Shuffle can't help here. Start a new game."); return }
-        var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; clearHint(); saveGame() }
+        var all = tiles.map(function(t) { return t.gone ? t : null }).filter(function(t) { return t }); tiles = all.concat(d); sel = -1; clearHint() }
     function tap(i) {
         var t = tiles[i]; if (!free(t, tiles)) return
         clearHint()
-        if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; saveGame(); return }
+        if (sel < 0 || sel === i) { sel = sel === i ? -1 : i; return }
         if (tiles[sel].f === t.f) { var a = tiles.slice(); a[sel] = Object.assign({}, a[sel], { gone: true }); a[i] = Object.assign({}, a[i], { gone: true }); tiles = a; sel = -1; pairs++ }
         else sel = i
-        saveGame()
     }
     function hint() {
         var h = M.hint(tiles)
         if (!h) { hintA = hintB = -1; hintText = root.t("No hint: no free matching pair. Shuffle or start again."); return }
-        hintA = h.a; hintB = h.b; hints++; hintTimer.restart(); saveGame()
+        hintA = h.a; hintB = h.b; hints++; hintTimer.restart()
         hintText = h.freed > 0 ? (h.win ? root.t("Take the two ringed tiles (frees %1)", h.freed) : root.t("Try the two ringed tiles (frees %1)", h.freed))
                                : (h.win ? root.t("Take the two ringed tiles") : root.t("Try the two ringed tiles"))
     }
     readonly property int remaining: tiles.filter(function(t) { return !t.gone }).length
     readonly property bool stuck: tiles.length > 0 && M.status(tiles) === "stuck"
     Timer { id: hintTimer; interval: 8000; onTriggered: mj.clearHint() }
-    Component.onCompleted: { if (!restoreGame()) newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
     AppHeader { id: hd; title: root.t("Mahjong"); note: mj.stuck ? root.t("NO PAIRS LEFT") : mj.remaining === 0 && mj.hints > 0 ? root.t("CLEARED") + " · " + (mj.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mj.hints)) : root.t("%1 TILES LEFT", mj.remaining) }
     Item {
         id: board; anchors.top: hd.bottom; anchors.topMargin: 20; width: 858; height: 8 * mj.th + 30
@@ -89,7 +73,7 @@ Item {
                 Row { x: 8; y: 8; spacing: 4; visible: modelData.l > 0
                     Repeater { model: modelData.l; Rectangle { width: 10; height: 10; radius: 5; color: "#888" } } }
                 Text { anchors.centerIn: parent; text: mj.faces[modelData.f] || ""; color: mj.faceColor[modelData.f] || "black"; opacity: parent.isFree ? 1 : 0.6
-                       font.family: modelData.f < 12 ? root.serif : "DejaVu Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
+                       font.family: modelData.f < 12 ? root.serif : "Noto Sans"; font.weight: Font.DemiBold; font.pixelSize: modelData.f < 12 ? 90 : 70 }
                 MouseArea { anchors.fill: parent; onClicked: mj.tap(index) } } }
     }
     Serif { anchors.bottom: ctl.top; anchors.bottomMargin: 14; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap; maximumLineCount: 2; elide: Text.ElideRight; font.pixelSize: root.fs(32); font.weight: Font.DemiBold

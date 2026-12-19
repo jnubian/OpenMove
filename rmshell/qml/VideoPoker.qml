@@ -1,7 +1,6 @@
 import QtQuick
 import "Cards.js" as C
 import "HintsPoker.js" as HP
-import "Resume.js" as R
 Item {
     id: vp
     Bank { id: bank }
@@ -42,21 +41,9 @@ Item {
             return pr >= 11 ? 1 : 0 }
         return cat
     }
-    // A hand in progress (the bet is already off the chips) is kept after every action and picked up again when the page opens;
-    // a finished hand starts fresh, the bet size stays.
-    function save() { sys.writeData("videopoker", JSON.stringify({ deck: deck, hand: hand, hold: hold, bet: bet, phase: phase, lastCat: lastCat, lastWin: lastWin, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("videopoker"))
-        if (!R.check(o, { deck: "array", hand: "array", hold: "array", bet: "number", phase: "number" })) return false
-        if (o.bet >= 1 && o.bet <= 5) bet = o.bet
-        if (o.phase !== 1 || o.hand.length !== 5 || o.hold.length !== 5) return true
-        deck = o.deck; hand = o.hand; hold = o.hold; phase = 1; lastCat = payCat(hand); lastWin = 0; hints = o.hints || 0
-        return true
-    }
-    Component.onCompleted: restore()
     function deal() {
         if (bank.chips < bet) return
-        clearHint(); hints = 0; bank.add(-bet); var d = C.deck(1); hand = d.splice(0, 5); deck = d; hold = [false, false, false, false, false]; phase = 1; lastCat = payCat(hand); lastWin = 0; save()
+        clearHint(); hints = 0; bank.add(-bet); var d = C.deck(1); hand = d.splice(0, 5); deck = d; hold = [false, false, false, false, false]; phase = 1; lastCat = payCat(hand); lastWin = 0
     }
     function drawCards() {
         clearHint()
@@ -67,7 +54,6 @@ Item {
         var row = pays.filter(function(p) { return p[1] === lastCat })[0]
         lastWin = row ? (lastCat === 9 && bet === 5 ? 4000 : row[2] * bet) : 0
         if (lastWin) bank.add(lastWin)
-        save()
     }
     AppHeader { id: hd; title: root.t("Video Poker"); note: root.t("%1 CHIPS", bank.chips) + (vp.hints > 0 ? " · " + (vp.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", vp.hints)) : "") }
     Column {
@@ -98,7 +84,7 @@ Item {
             Column { spacing: 10
                 Card { rank: modelData ? modelData.r : 1; suit: modelData ? modelData.s : 0; up: modelData !== null; s: 1.33; picked: vp.hold[index]
                        Rectangle { visible: vp.hintHold[index]; anchors.fill: parent; anchors.margins: -8; radius: 18; color: "transparent"; border.width: 6; border.color: "black" }
-                       MouseArea { anchors.fill: parent; onClicked: if (vp.phase === 1) { vp.clearHint(); var h = vp.hold.slice(); h[index] = !h[index]; vp.hold = h; vp.save() } } }
+                       MouseArea { anchors.fill: parent; onClicked: if (vp.phase === 1) { vp.clearHint(); var h = vp.hold.slice(); h[index] = !h[index]; vp.hold = h } } }
                 Caps { anchors.horizontalCenter: parent.horizontalCenter; text: vp.hold[index] ? root.t("HELD") : vp.hintHold[index] ? root.t("HOLD") : " "; color: root.accent } }
         }
     }
@@ -106,7 +92,7 @@ Item {
             text: vp.hintText; font.pixelSize: root.fs(30); color: root.accent }
     Row {
         anchors.bottom: parent.bottom; spacing: 18
-        Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: root.t("Bet %1", vp.bet); dim: vp.phase === 1; onClicked: if (vp.phase !== 1) { vp.bet = vp.bet % 5 + 1; vp.save() } }
+        Btn { width: vp.hintsOn && vp.phase === 1 ? 180 : 200; label: root.t("Bet %1", vp.bet); dim: vp.phase === 1; onClicked: if (vp.phase !== 1) vp.bet = vp.bet % 5 + 1 }
         Btn { visible: vp.hintsOn && vp.phase === 1; width: 180; label: root.t("Hint"); onClicked: vp.showHint() }
         Btn { visible: bank.chips >= vp.bet || vp.phase === 1; width: vp.hintsOn && vp.phase === 1 ? 462 : 640; filled: true; size: 36; label: vp.phase === 1 ? root.t("Draw") : root.t("Deal"); onClicked: vp.phase === 1 ? vp.drawCards() : vp.deal() }
         Btn { visible: bank.chips < vp.bet && vp.phase !== 1; width: 640; size: 30; label: root.t("Refill 1000 chips"); onClicked: bank.add(1000 - bank.chips) }

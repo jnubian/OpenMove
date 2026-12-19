@@ -2,14 +2,20 @@ import QtQuick
 Item {
     id: np
     property int pageNo: 0
+    onPageNoChanged: root.newsPageNo = pageNo
     Connections { target: root; function onPageTurn(d) { np.pageNo = Math.max(0, Math.min(np.pages - 1, np.pageNo + d)) } }   // page turners and keyboards (Main.qml)
-    readonly property int perPage: 5
+    readonly property int perPage: 4
     readonly property int pages: Math.max(1, Math.ceil(root.newsData.length / perPage))
     onPagesChanged: if (pageNo >= pages) pageNo = pages - 1
+    Component.onCompleted: pageNo = root.newsPageNo
     property int pageAtRefresh: 0
     Header { id: hdr; title: root.t("News") }
-    Column {
+    Item {
         anchors.top: hdr.bottom; anchors.topMargin: 20
+        anchors.bottom: navRow.top; anchors.bottomMargin: 12
+        width: parent.width
+        clip: true
+    Column {
         width: parent.width; spacing: 26
         Text {
             visible: root.newsData.length === 0
@@ -33,7 +39,9 @@ Item {
             }
         }
     }
+    }
     Row {
+        id: navRow
         anchors.bottom: parent.bottom; spacing: 22
         Button { label: root.t("‹ Prev"); width: 230; onClicked: np.pageNo = Math.max(0, np.pageNo - 1) }
         Text { text: (np.pageNo + 1) + " / " + np.pages; font.family: root.sans; font.pixelSize: root.fs(32); width: 150; horizontalAlignment: Text.AlignHCenter; anchors.verticalCenter: parent.verticalCenter }

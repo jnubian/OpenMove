@@ -10,10 +10,6 @@ import "Handwriting.js" as HW
 //   mode "mark"   marked(cell, "dot"|"cross"|"fill")   a dot or tap / a line or X / a filled-in scribble
 // Irregular layouts: set `locate` (function (x, y) -> { i, x, y, w, h } in this item's coordinates, or null) and, for the
 // test hook, `rectOf` (function (i) -> same object).
-// Optional (digit mode; off by default so other games are unchanged), as on the Sudoku page:
-//   allowedAt  function (cell) -> string of the digits that can go there ("1357"): the recognizer picks among those
-//   adaptive   true: finish at once after a stroke that is clearly a digit written in one go (Pen.settleDelay), else wait 350 ms
-//   learn      true: a pen digit that is then replaced by another within 10 s teaches the recognizer (call observe() for taps)
 // Settings: games.pen = false turns the pen off for every game.
 Item {
     id: pc
@@ -31,10 +27,6 @@ Item {
     property var rectOf: null
     property var testPick: null                       // test hook: function () -> [cell, ...] (screenshots: "...#peninput")
     property string testChar: "7"
-    property var allowedAt: null
-    property bool adaptive: false
-    property bool learn: false
-    property var penTrack: null
     readonly property bool on: active && root.setting("games.pen", true) !== false
     signal written(int cell, var value)
     signal cleared(int cell)
@@ -98,7 +90,8 @@ Item {
         penInfo = null; penStrokes = []
         if (!info || !strokes.length) return
         var b = inkBox(strokes)
-        wipe.clear(b.x0, b.y0, b.x1, b.y1)               // redraw that area (wipes the pen ink)
+        wipe.x = b.x0 - 8; wipe.y = b.y0 - 8; wipe.width = b.x1 - b.x0 + 16; wipe.height = b.y1 - b.y0 + 16
+        wipe.visible = true; wipe.opacity = wipe.opacity === 1 ? 0.99 : 1   // a change in that area makes the scene graph redraw it (wipes the pen ink)
         var rel = strokes.map(function (st) { return st.map(function (p) { return { x: p.x - info.x, y: p.y - info.y } }) })
         root.touch()
         if (mode === "mark") {
@@ -106,36 +99,22 @@ Item {
             if (k) marked(info.i, k)
             return
         }
-        var r = Pen.classify(rel, classSize, penOpts(info.i))
+        var r = Pen.classify(rel, classSize)
         if (r.kind === "tap") tapped(info.i)
-        else if (r.kind === "clear") { cleared(info.i); observe(info.i, 0) }
-        else if (mode === "digit") { if (r.kind === "digit") { written(info.i, r.v); if (learn) track({ type: "pen", cell: info.i, v: r.v, t: Date.now(), strokes: rel }) } }
+        else if (r.kind === "clear") cleared(info.i)
+        else if (mode === "digit") { if (r.kind === "digit") written(info.i, r.v) }
         else {
             var h = HW.recognize(rel, classSize, false)
             if (h.ch === "\b") cleared(info.i)
             else if (h.ch.length === 1 && h.ch >= "a" && h.ch <= "z") written(info.i, h.ch)
         }
     }
-    function penOpts(cell) { return allowedAt && mode === "digit" ? { allowed: allowedAt(cell) } : undefined }
-    function track(ev) {
-        var t = Pen.track(penTrack, ev)
-        penTrack = t.state
-        if (t.learn) HW.teach("" + t.learn.v, t.learn.strokes)
-    }
-    function observe(cell, v) { if (learn) track({ type: "set", cell: cell, v: v, t: Date.now() }) }   // a digit or Delete that did not come from the pen
-    function lift() {                                 // after the pen lifts: wait, or finish now when the stroke is clearly a digit
-        if (adaptive && mode === "digit" && penInfo && penStrokes.length) {
-            var inf = penInfo, rel = penStrokes.map(function (st) { return st.map(function (p) { return { x: p.x - inf.x, y: p.y - inf.y } }) })
-            var d = Pen.settleDelay(rel, classSize, penOpts(inf.i))
-            if (d === 0) { finishPen(); return }
-            settle.interval = d; settle.restart(); return
-        }
-        settle.interval = adaptive ? Pen.SETTLE_MS : 600
-        settle.restart()
-    }
     Timer { id: settle; interval: 600; onTriggered: pc.finishPen() }
 
-    InkWipe { id: wipe }                           // repaint where the ink was (the pen layer draws it straight to the panel)
+    Rectangle {                                    // repaint where the ink was (the pen layer draws it straight to the panel)
+        id: wipe
+        color: "#01ffffff"; visible: false
+    }
     MouseArea {
         anchors.fill: parent
         enabled: pc.on
@@ -158,8 +137,8 @@ Item {
             if (!a.length) return
             a[a.length - 1].push({ x: m.x, y: m.y })
         }
-        onReleased: pc.lift()
-        onCanceled: { settle.interval = pc.adaptive ? Pen.SETTLE_MS : 600; settle.restart() }
+        onReleased: settle.restart()
+        onCanceled: settle.restart()
     }
 
     // ── screenshot test hook ──

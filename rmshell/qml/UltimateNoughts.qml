@@ -23,8 +23,8 @@ Item {
     property var legalMoves: U.legal(s)
     readonly property var budget: [250, 1200, 3500]
     readonly property var names: [root.t("Easy"), root.t("Normal"), root.t("Hard")]
-    function save() { sys.writeData("ultimatenoughts", JSON.stringify({ rec: rec, level: level, game: s.w ? null : { s: s, msg: msg, hints: hints } })) }
-    function reset() { ai.stop(); s = U.newState(); legalMoves = U.legal(s); wline = []; msg = root.t("Your move — you are X, play anywhere"); hints = 0; clearHint(); save() }
+    function save() { sys.writeData("ultimatenoughts", JSON.stringify({ rec: rec, level: level })) }
+    function reset() { s = U.newState(); legalMoves = U.legal(s); wline = []; msg = root.t("Your move — you are X, play anywhere"); hints = 0; clearHint() }
     function move(m) {
         var who = s.t, ns = U.copy(s); U.play(ns, m); s = ns; legalMoves = U.legal(s)
         var b = m % 9
@@ -35,18 +35,11 @@ Item {
         } else if (who === 1) msg = s.nx >= 0 ? root.t("Your move — play in the highlighted board") : root.t("Your move — that board is closed, play anywhere")
         else msg = s.nx >= 0 ? [root.t("Tablet sent you to the top left board"), root.t("Tablet sent you to the top middle board"), root.t("Tablet sent you to the top right board"), root.t("Tablet sent you to the middle left board"), root.t("Tablet sent you to the centre board"), root.t("Tablet sent you to the middle right board"), root.t("Tablet sent you to the bottom left board"), root.t("Tablet sent you to the bottom middle board"), root.t("Tablet sent you to the bottom right board")][s.nx] : root.t("Tablet thinks…")
         if (!s.w && s.t === 2) { if (s.nx < 0) msg = root.t("Tablet thinks…"); ai.start() }
-        save()
     }
     function tap(m) { if (s.w || s.t !== 1 || legalMoves.indexOf(m) < 0) return; move(m) }
     Timer { id: ai; interval: 600; onTriggered: { if (un.s.w || un.s.t !== 2) return; un.move(U.bestMove(un.s, un.budget[un.level])) } }
     Component.onCompleted: { if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)       // screenshot hook
-        try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level
-            var g = d.game
-            if (g && g.s && Array.isArray(g.s.c) && g.s.c.length === 81 && Array.isArray(g.s.bw)) {      // resume the game in progress
-                s = g.s; legalMoves = U.legal(s); hints = g.hints || 0
-                if (g.msg) msg = g.msg
-                if (s.t === 2) { msg = root.t("Tablet thinks…"); ai.start() }
-            } } catch (e) {} }
+        try { var d = JSON.parse(sys.readData("ultimatenoughts") || "{}"); if (d.rec) rec = d.rec; if (d.level !== undefined) level = d.level } catch (e) {} }
 
     AppHeader { id: hd; title: root.t("Ultimate"); note: root.t("W%1 L%2 D%3", un.rec[0], un.rec[1], un.rec[2]) + (un.hints > 0 && un.s.w === 1 ? " · " + (un.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", un.hints)) : "") }
     Serif { id: st; anchors.top: hd.bottom; anchors.topMargin: 12; anchors.horizontalCenter: parent.horizontalCenter

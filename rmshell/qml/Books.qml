@@ -9,10 +9,7 @@ Item {
     // ── read together (LanLink: one tablet turns the pages, friends with the same book follow) ──
     property var hostsHere: []           // friends reading the current book: [{name, host, port}]
     property bool following: false
-    onModeChanged: {
-        armRemove = false
-        if (mode !== "together" && !lan.isHost && !following && !lan.connected) lan.stop()
-    }
+    onModeChanged: if (mode !== "together" && !lan.isHost && !following && !lan.connected) lan.stop()
     property string syncNote: ""
     LanLink {
         id: lan; game: BC.GAME
@@ -47,45 +44,7 @@ Item {
     property var cur: null               // library entry being read
     property var pages: []
     property int pg: 0
-    // the reader's own text size (books.textSize, A− / A+ in the reader); pages are measured
-    // with the real font, so they always fit, also for Chinese/Japanese text and uploaded fonts
-    readonly property var sizes: [22, 26, 30, 34, 40, 48]
-    readonly property int baseSize: root.setting("books.textSize", 0) || 30   // scaled by the system text size too
-    readonly property int textPx: root.fs(baseSize)
-    readonly property int lineH: Math.round(textPx * 1.4)
-    FontMetrics { id: bfm; font.family: root.serif; font.pixelSize: root.fs(bk.baseSize); onFontChanged: bk.widths = ({}) }
-    property var widths: ({})          // measured word widths for this font size
-    function measure(w) { var v = widths[w]; if (v === undefined) { v = bfm.advanceWidth(w); widths[w] = v } return v }
-    readonly property real maxW: body.width - 4
-    readonly property int plines: Math.max(3, Math.floor(body.height / lineH))
-    readonly property int pageChars: 4000
-    readonly property string layoutKey: B.PAGEV + ":" + Math.round(maxW) + "x" + plines + "x" + textPx + "x" + root.serif
-    readonly property int cellPad: 10
-    function split(t) { return B.paginate(t, pageChars, maxW, plines, measure, cellPad + 3) }
-    function setSize(d) {
-        var i = 0
-        for (var k = 0; k < sizes.length; k++) if (Math.abs(sizes[k] - baseSize) < Math.abs(sizes[i] - baseSize)) i = k
-        var n = sizes[Math.max(0, Math.min(sizes.length - 1, i + d))]
-        if (n === baseSize) return
-        root.setSetting("books.textSize", n)
-        if (cur) {                     // re-split; openBook finds the same text on the new pages
-            var at = { id: cur.id, title: cur.title, author: cur.author, pages: pages.length, page: pg, v: "" }, old = pages
-            Qt.callLater(function() { openBook(at, old) })
-        }
-    }
-    // "Hide toolbar" in the reader (books.bare): only a slim bar stays, so the text gets the space.
-    // Pages are measured against body, so a change of the text area re-splits them, keeping the place.
-    readonly property bool bare: root.setting("books.bare", false) === true
-    function setBare(on) { root.setSetting("books.bare", on) }
-    onLayoutKeyChanged: if (mode === "reader" && cur) relayout.restart()
-    Timer {
-        id: relayout; interval: 300
-        onTriggered: {
-            if (bk.mode !== "reader" || !bk.cur || bk.cur.v === bk.layoutKey || !bk.pages.length) return
-            var at = { id: bk.cur.id, title: bk.cur.title, author: bk.cur.author, pages: bk.pages.length, page: bk.pg, v: "" }
-            bk.openBook(at, bk.pages)
-        }
-    }
+    readonly property int pageChars: 1200
     readonly property int libPages: Math.max(1, Math.ceil(lib.length / 5))
     readonly property int rpages: Math.max(1, Math.ceil(results.length / 5))
     readonly property var libRows: lib.slice(libPage * 5, libPage * 5 + 5)
@@ -96,14 +55,7 @@ Item {
         if (qi >= 0) Qt.callLater(function() { fetchList(B.searchUrl(String(root.page).slice(qi + 8)), "books_search", root.t("Search: %1", String(root.page).slice(qi + 8))) })
         try { var a = JSON.parse(sys.readData("books_lib") || "[]"); lib = Array.isArray(a) ? a : [] } catch (e) { lib = [] }
         try { var w = JSON.parse(sys.readData("books_words") || "[]"); saved = Array.isArray(w) ? w : [] } catch (e) { saved = [] }
-        // the tablet slept while a book was open (the page was replaced by the sleep screen): reopen it where it was
-        var rid = sys.readData("books_resume")
-        if (rid) {
-            sys.writeData("books_resume", "")
-            for (var ri = 0; ri < lib.length; ri++) if (lib[ri].id === rid) { openBook(lib[ri]); break }
-        }
     }
-    Component.onDestruction: if (root.page === "sleep" && mode === "reader" && cur) sys.writeData("books_resume", cur.id)
 
     // ── dictionary lookup ──
     function loadShard(name, done) {
@@ -147,36 +99,8 @@ Item {
             lookState = r ? "found" : "none"
         })
     }
-    // the page text (or table cell) under a point of the page
-    function textAt(item, x, y) {
-        for (var i = item.children.length - 1; i >= 0; i--) {
-            var c = item.children[i]
-            if (!c.visible) continue
-            var q = item.mapToItem(c, x, y)
-            if (q.x < 0 || q.y < 0 || q.x >= c.width || q.y >= c.height) continue
-            if (c.bookText) return { t: c, x: q.x, y: q.y }
-            var r = textAt(c, q.x, q.y)
-            if (r) return r
-        }
-        return null
-    }
-    // a tap on a link in the book jumps to its target; ‹ Back returns to the page the link was on
-    property int backPg: -1
-    function tapAt(x, y) {
-        var h = textAt(body, x, y)
-        var c = h ? B.charAt(h.t.plain, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
-        var link = c >= 0 ? B.linkAt(h.t.marked, c) : ""
-        if (link !== "" && link !== "web") {
-            var i = B.findAnchor(pages, link)
-            if (i >= 0 && i !== pg) { var from = pg; turn(i - pg); backPg = from }
-            return true
-        }
-        return link !== ""                                  // a web link: nothing to open here
-    }
     function lookAt(x, y) {
-        var h = textAt(body, x, y)
-        var i = h ? B.charAt(h.t.plain, h.x, h.y, h.t.width, bk.lineH, bk.measure) : -1
-        var w = i >= 0 ? DL.wordAt(h.t.plain, i) : ""
+        var w = DL.wordAt(body.text, body.positionAt(x, y))
         if (w) lookupWord(w)
     }
     function closeCard() { lookWord = ""; lookTicket++; flashMsg = "" }
@@ -275,7 +199,7 @@ Item {
             sys.writeData("book_" + b.id, text)
             dl = "opening"
             Qt.callLater(function() {
-                var entry = { id: b.id, title: b.title, author: b.author, pages: split(text).length, page: 0, v: layoutKey }
+                var entry = { id: b.id, title: b.title, author: b.author, pages: B.paginate(text, pageChars).length, page: 0, v: B.PAGEV }
                 var rest = lib.filter(function(e) { return e.id !== b.id })
                 rest.unshift(entry)
                 lib = rest; saveLib(); dl = ""
@@ -284,16 +208,15 @@ Item {
         }
         x.open("GET", b.url); x.send()
     }
-    function openBook(e, oldPages) {   // oldPages: the open book's pages before a re-split, to keep the exact place
-        backPg = -1
+    function openBook(e) {
         dl = "opening"
         Qt.callLater(function() {
             var t = sys.readData("book_" + e.id)
-            if (!t) { lib = lib.filter(function(x) { return x.id !== e.id }); saveLib(); dl = "error"; return }
-            var ps = split(t), p = e.page || 0
-            if (e.v !== layoutKey || e.pages !== ps.length) {    // other text size or older pagination: keep the place
-                p = oldPages ? B.samePlace(oldPages, p, ps) : e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
-                var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: layoutKey }
+            if (!t) { dl = "error"; return }
+            var ps = B.paginate(t, pageChars), p = e.page || 0
+            if (e.v !== B.PAGEV) {           // older pagination: map the saved page onto the new page count
+                p = e.pages > 1 ? Math.round(p / (e.pages - 1) * (ps.length - 1)) : 0
+                var ne = { id: e.id, title: e.title, author: e.author, pages: ps.length, page: p, v: B.PAGEV }
                 lib = lib.map(function(x) { return x.id === e.id ? ne : x }); saveLib(); e = ne
             }
             cur = e; pages = ps
@@ -337,17 +260,15 @@ Item {
         turn(target - pg)
         syncNote = root.t("Following the host.")
     }
-    property bool armRemove: false          // Remove asks once ("Sure?") before deleting
-    onPgChanged: armRemove = false
     function removeBook() {
         if (!cur) return
-        sys.removeData("book_" + cur.id)
+        sys.writeData("book_" + cur.id, "")
         lib = lib.filter(function(e) { return e.id !== cur.id })
         libPage = Math.min(libPage, Math.max(0, Math.ceil(lib.length / 5) - 1))
         saveLib(); cur = null; pages = []; mode = "lib"
     }
 
-    AppHeader { id: hd; title: root.t("Books"); visible: !(bk.mode === "reader" && bk.bare)
+    AppHeader { id: hd; title: root.t("Books")
         note: bk.mode === "reader" && bk.cur ? root.t("PAGE %1 / %2", bk.pg + 1, bk.pages.length)
               : bk.mode === "results" ? "PROJECT GUTENBERG" : bk.mode === "together" ? root.t("READ TOGETHER") : bk.mode === "words" ? (bk.saved.length === 1 ? root.t("1 SAVED WORD") : root.t("%1 SAVED WORDS", bk.saved.length)) : (bk.lib.length === 1 ? root.t("1 BOOK OFFLINE") : root.t("%1 BOOKS OFFLINE", bk.lib.length)) }
 
@@ -444,106 +365,37 @@ Item {
     // ── reader ──
     Item {
         anchors.fill: parent; visible: bk.mode === "reader" && bk.cur !== null
-        Item {                                   // slim bar while the toolbar is hidden
-            id: bareBar; visible: bk.bare; y: 10; width: parent.width; height: 64
-            Caps { anchors.left: parent.left; anchors.leftMargin: 40; anchors.verticalCenter: parent.verticalCenter; color: "#777"; font.pixelSize: root.fs(18)
-                   text: bk.cur ? root.t("PAGE %1 / %2", bk.pg + 1, bk.pages.length) : "" }
-            Btn { anchors.right: parent.right; anchors.rightMargin: 30; anchors.verticalCenter: parent.verticalCenter; width: 280; height: 60; size: 24
-                  label: root.t("Show toolbar ▾"); onClicked: bk.setBare(false) }
-        }
-        Btn { id: rback; visible: !bk.bare; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Library"); onClicked: bk.mode = "lib" }
-        Btn { id: rrm; visible: !bk.bare; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: bk.armRemove ? root.t("Sure?") : root.t("Remove"); filled: bk.armRemove
-              onClicked: { if (!bk.armRemove) { bk.armRemove = true; return } bk.armRemove = false; bk.removeBook() } }
+        Btn { id: rback; y: hd.height + 14; anchors.left: parent.left; anchors.leftMargin: 30; width: 230; height: 84; label: root.t("‹ Library"); onClicked: bk.mode = "lib" }
+        Btn { id: rrm; y: hd.height + 14; anchors.right: parent.right; anchors.rightMargin: 30; width: 200; height: 84; label: root.t("Remove"); dim: true; onClicked: bk.removeBook() }
         Column {
-            visible: !bk.bare
             anchors.left: rback.right; anchors.leftMargin: 24; anchors.right: rrm.left; anchors.rightMargin: 24
             anchors.verticalCenter: rback.verticalCenter
             Serif { width: parent.width; elide: Text.ElideRight; font.pixelSize: root.fs(34); font.weight: Font.DemiBold; text: bk.cur ? bk.cur.title : "" }
             Caps { width: parent.width; elide: Text.ElideRight; color: "#555"; font.pixelSize: root.fs(18); font.letterSpacing: 2; text: bk.cur ? bk.cur.author.toUpperCase() : "" }
         }
         Row {
-            id: rtool; visible: !bk.bare; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 8
-            Btn { width: 90; height: 76; size: 26; label: "A−"; dim: bk.baseSize <= bk.sizes[0]; onClicked: bk.setSize(-1) }
-            Btn { width: 90; height: 76; size: 32; label: "A+"; dim: bk.baseSize >= bk.sizes[bk.sizes.length - 1]; onClicked: bk.setSize(1) }
-            Btn { width: 170; height: 76; size: 24; filled: bk.lookOn
+            id: rtool; anchors.top: rback.bottom; anchors.topMargin: 14; anchors.horizontalCenter: parent.horizontalCenter; spacing: 18
+            Btn { width: 274; height: 76; size: 24; filled: bk.lookOn
                   label: bk.lookOn ? root.t("Look up: tap") : root.t("Look up: hold")
                   onClicked: bk.lookOn = !bk.lookOn }
-            Btn { width: 170; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
-            Btn { width: 170; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
+            Btn { width: 274; height: 76; size: 24; label: root.t("Saved (%1)", bk.saved.length); onClicked: bk.mode = "words" }
+            Btn { width: 274; height: 76; size: 24; label: root.t("Read together"); filled: bk.following || lan.isHost
                   onClicked: { bk.syncNote = ""; bk.mode = "together" } }
-            Btn { width: 108; height: 76; size: 24; label: root.t("Hide ▴"); onClicked: bk.setBare(true) }
         }
-        // the page: text, and tables drawn as a grid (BooksLib.blocks); pagination measured the same sizes
-        Item {
+        Text {
             id: body
-            anchors.top: bk.bare ? bareBar.bottom : rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
+            anchors.top: rtool.bottom; anchors.topMargin: 16; anchors.left: parent.left; anchors.leftMargin: 40
             anchors.right: parent.right; anchors.rightMargin: 40; anchors.bottom: rnav.top; anchors.bottomMargin: 18
-            clip: true
-            Column {
-                width: parent.width; spacing: bk.lineH
-                Repeater {
-                    model: B.blocks(bk.pages.length ? bk.pages[bk.pg] : "")
-                    Item {
-                        readonly property var blk: modelData
-                        width: body.width; height: blk.rows ? tbl.height : txt.implicitHeight
-                        Text {
-                            id: txt
-                            readonly property bool bookText: true
-                            visible: !parent.blk.rows; width: parent.width
-                            readonly property string marked: parent.blk.rows ? "" : parent.blk.s
-                            readonly property string plain: B.plain(marked)
-                            wrapMode: Text.WordWrap; color: "black"
-                            textFormat: Text.StyledText                        // B.styled escapes the text: only its own tags
-                            font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
-                            lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
-                            text: B.styled(marked, root.blue)
-                        }
-                        Column {
-                            id: tbl
-                            visible: !!parent.blk.rows; width: parent.width
-                            Repeater {
-                                model: tbl.parent.blk.rows || []
-                                Row {
-                                    id: trow
-                                    readonly property var row: modelData
-                                    readonly property real colW: tbl.width / Math.max(1, row.cells.length)
-                                    property real rowH: {
-                                        var h = bk.lineH
-                                        for (var i = 0; i < cells.count; i++) { var it = cells.itemAt(i); if (it) h = Math.max(h, it.textH) }
-                                        return h + bk.lineH / 2
-                                    }
-                                    Repeater {
-                                        id: cells
-                                        model: trow.row.cells
-                                        Rectangle {
-                                            readonly property real textH: ct.implicitHeight
-                                            width: trow.colW; height: trow.rowH
-                                            color: trow.row.head ? "#e4e4e4" : "white"; border.color: "black"; border.width: 1
-                                            Text {
-                                                id: ct
-                                                readonly property bool bookText: true
-                                                x: bk.cellPad; y: bk.lineH / 4; width: parent.width - 2 * bk.cellPad
-                                                readonly property string marked: modelData
-                                                readonly property string plain: B.plain(modelData)
-                                                wrapMode: Text.WordWrap; color: "black"; textFormat: Text.StyledText
-                                                font.family: root.serif; font.pixelSize: root.fs(bk.baseSize)
-                                                lineHeightMode: Text.FixedHeight; lineHeight: bk.lineH
-                                                text: B.styled(modelData, root.blue)
-                                            }
-                                        }
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
+            clip: true; wrapMode: Text.WordWrap; color: "black"
+            font.family: root.serif; font.pixelSize: root.fs(30)
+            lineHeightMode: Text.FixedHeight; lineHeight: 42
+            text: bk.pages.length ? bk.pages[bk.pg] : ""
         }
         // Press and hold a word (or tap, in "tap a word" mode) to look it up.
         MouseArea {
             anchors.fill: body
             onPressAndHold: function(m) { if (!bk.lookOn) bk.lookAt(m.x, m.y) }
-            onClicked: function(m) { if (!bk.tapAt(m.x, m.y) && bk.lookOn) bk.lookAt(m.x, m.y) }
+            onClicked: function(m) { if (bk.lookOn) bk.lookAt(m.x, m.y) }
         }
         // Definition card, over the bottom of the page.
         Rectangle {
@@ -586,10 +438,7 @@ Item {
             Btn { width: 140; height: 84; size: 28; label: "«10"; dim: bk.pg === 0; onClicked: bk.turn(-10) }
             Btn { width: 190; height: 84; size: 28; label: root.t("‹ Prev"); dim: bk.pg === 0; onClicked: bk.turn(-1) }
             Caps { width: 150; horizontalAlignment: Text.AlignHCenter; height: 84; verticalAlignment: Text.AlignVCenter; color: "#777"; font.pixelSize: root.fs(18)
-                   visible: bk.backPg < 0
                    text: bk.pages.length ? root.t("%1% READ", Math.round((bk.pg + 1) / bk.pages.length * 100)) : "" }
-            Btn { width: 150; height: 84; size: 26; visible: bk.backPg >= 0; label: root.t("‹ Back")
-                  onClicked: { var b = bk.backPg; bk.backPg = -1; bk.turn(b - bk.pg) } }
             Btn { width: 190; height: 84; size: 28; label: root.t("Next ›"); dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(1) }
             Btn { width: 140; height: 84; size: 28; label: "10»"; dim: bk.pg >= bk.pages.length - 1; onClicked: bk.turn(10) }
         }

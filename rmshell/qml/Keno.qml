@@ -1,6 +1,5 @@
 import QtQuick
 import "KenoLib.js" as KL
-import "Resume.js" as R
 Item {
     id: kn
     Bank { id: bank }
@@ -17,7 +16,7 @@ Item {
     readonly property var table: KL.rows(spot)
     readonly property int half: Math.ceil(table.length / 2)
 
-    function save() { sys.writeData("keno", JSON.stringify({ draws: draws, bestWin: bestWin, picks: picks, drawn: drawn, bet: bet, lastWin: lastWin, lastHits: lastHits, msg: msg })) }
+    function save() { sys.writeData("keno", JSON.stringify({ draws: draws, bestWin: bestWin })) }
     function toggle(n) {
         var p = picks.slice(), i = p.indexOf(n)
         if (i >= 0) p.splice(i, 1)
@@ -26,10 +25,9 @@ Item {
         p.sort(function (a, b) { return a - b })
         picks = p; drawn = []; lastWin = 0; lastHits = 0
         msg = p.length ? root.t("%1 picked. Draw when ready", p.length) : root.t("Pick up to 10 numbers, then draw")
-        save()
     }
-    function quick() { picks = KL.quickPick(5); drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Quick pick: 5 numbers"); save() }
-    function clearPicks() { picks = []; drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Pick up to 10 numbers, then draw"); save() }
+    function quick() { picks = KL.quickPick(5); drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Quick pick: 5 numbers") }
+    function clearPicks() { picks = []; drawn = []; lastWin = 0; lastHits = 0; msg = root.t("Pick up to 10 numbers, then draw") }
     function play() {
         if (spot === 0) { msg = root.t("Pick at least one number"); return }
         if (bank.chips < bet) { msg = root.t("Not enough chips for that bet"); return }
@@ -44,10 +42,7 @@ Item {
     }
 
     Component.onCompleted: {
-        try { var o = JSON.parse(sys.readData("keno") || "{}"); draws = o.draws || 0; bestWin = o.bestWin || 0
-              if (R.check(o, { picks: "array", drawn: "array", bet: "number", lastWin: "number", lastHits: "number", msg: "string" })) {
-                  if (chips.indexOf(o.bet) >= 0) bet = o.bet
-                  picks = o.picks; drawn = o.drawn; lastWin = o.lastWin; lastHits = o.lastHits; msg = o.msg } } catch (e) {}
+        try { var o = JSON.parse(sys.readData("keno") || "{}"); draws = o.draws || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
 
     AppHeader { id: hd; title: root.t("Keno"); note: root.t("%1 CHIPS", bank.chips) }
@@ -119,7 +114,7 @@ Item {
         Caps { width: 110; anchors.verticalCenter: parent.verticalCenter; text: root.t("BET") }
         Repeater {
             model: kn.chips
-            Btn { width: 170; height: 96; size: 34; label: modelData; filled: kn.bet === modelData; dim: bank.chips < modelData; onClicked: { kn.bet = modelData; kn.save() } }
+            Btn { width: 170; height: 96; size: 34; label: modelData; filled: kn.bet === modelData; dim: bank.chips < modelData; onClicked: kn.bet = modelData }
         }
     }
     Btn { visible: bank.chips < 5; x: 4; y: 1440; width: 850; height: 96; size: 30; label: root.t("Out of chips · refill 1000"); onClicked: bank.add(1000 - bank.chips) }

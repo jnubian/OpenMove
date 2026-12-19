@@ -48,18 +48,7 @@ Item {
         for (i = order.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t }
         var until = Date.now() + 400          // stop thinning out after a while: the puzzle stays unique, it just keeps more givens
         order.forEach(function(k) { if (Date.now() > until) return; var keep = p[k]; p[k] = -1; var test = p.slice(); if (bn.solve(test, 0, 2, false) !== 1) p[k] = keep })
-        sol = s; given = p.map(function(x) { return x !== -1 }); cells = p; solved = false; bad = []; hints = 0; clearHint(); save()
-    }
-    function save() { if (sol.length) sys.writeData("binary", JSON.stringify({ n: n, sol: sol, given: given, cells: cells, hints: hints })) }
-    function restore() {
-        try {
-            var o = JSON.parse(sys.readData("binary") || "null")
-            if (!o || [6, 8, 10].indexOf(o.n) < 0) return false
-            n = o.n                                   // the size is remembered too
-            var k = o.n * o.n
-            if (!o.sol || o.sol.length !== k || !o.given || o.given.length !== k || !o.cells || o.cells.length !== k) return false
-            sol = o.sol; given = o.given; cells = o.cells; hints = o.hints || 0; bad = []; check(); return true
-        } catch (e) { return false }
+        sol = s; given = p.map(function(x) { return x !== -1 }); cells = p; solved = false; bad = []; hints = 0; clearHint()
     }
     function check() {
         var full = cells.indexOf(-1) < 0, b = []
@@ -67,7 +56,7 @@ Item {
             if ((c >= 2 && cells[i - 1] === v && cells[i - 2] === v) || (r >= 2 && cells[i - n] === v && cells[i - 2 * n] === v)) { b.push(i); b.push(c >= 2 && cells[i - 1] === v ? i - 1 : i - n) } }
         bad = b; solved = full && !b.length && cells.every(function(v, k) { return v === bn.sol[k] })
     }
-    Component.onCompleted: { if (!restore()) generate(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    Component.onCompleted: { generate(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real cell: 820 / n
     AppHeader { id: hd; title: root.t("Binary Puzzle"); note: bn.n + "×" + bn.n + (bn.solved && bn.hints ? (bn.hints > 1 ? root.t(" · %1 HINTS", bn.hints) : root.t(" · 1 HINT")) : "") }
     Serif { id: rules; anchors.top: hd.bottom; anchors.topMargin: 4; width: 858; wrapMode: Text.WordWrap; font.pixelSize: root.fs(27); color: "#777"
@@ -80,7 +69,7 @@ Item {
                 border.color: bn.bad.indexOf(index) >= 0 ? root.accent : bn.given[index] ? "black" : "#bbb"
                 Text { anchors.centerIn: parent; visible: parent.v !== -1; text: parent.v; font.family: root.serif; font.pixelSize: root.fs(bn.cell * 0.62)
                        font.weight: bn.given[index] ? Font.Bold : Font.Normal; color: parent.v === 0 ? root.blue : root.accent }
-                MouseArea { anchors.fill: parent; onClicked: if (!bn.given[index] && !bn.solved) { var a = bn.cells.slice(); a[index] = a[index] === -1 ? 0 : a[index] === 0 ? 1 : -1; bn.cells = a; bn.check(); bn.save() } }
+                MouseArea { anchors.fill: parent; onClicked: if (!bn.given[index] && !bn.solved) { var a = bn.cells.slice(); a[index] = a[index] === -1 ? 0 : a[index] === 0 ? 1 : -1; bn.cells = a; bn.check() } }
                 Rectangle { visible: bn.hintCells.indexOf(index) >= 0; anchors.fill: parent; radius: 10; color: "transparent"; border.width: 8; border.color: "black" } } } }
     Serif { anchors.top: grid.bottom; anchors.topMargin: 24; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(bn.hintText ? 32 : 48); font.weight: Font.DemiBold

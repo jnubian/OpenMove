@@ -1,5 +1,4 @@
 import QtQuick
-import "Resume.js" as R
 Item {
     id: cl
     Bank { id: bank }
@@ -33,27 +32,25 @@ Item {
     readonly property int staked: { var s = 0; for (var k in bets) s += bets[k]; return s }
     readonly property int total: dice[0] + dice[1] + dice[2]
 
-    // Chips on the table are already off the bank balance, so they are kept with the table (not refunded) and come back on opening.
-    function save() { sys.writeData("chuckaluck", JSON.stringify({ counts: counts, rolls: rolls, bestWin: bestWin, dice: dice, bets: bets, stack: stack, lastBets: lastBets, lastWinners: lastWinners, chip: chip, msg: msg })) }
     function amt(k) { return bets[k] || 0 }
     function place(k) {
         if (bank.chips < chip) { msg = "Not enough chips for that chip"; return }
         var b = JSON.parse(JSON.stringify(bets)); b[k] = (b[k] || 0) + chip; bets = b
         var s = stack.slice(); s.push([k, chip]); stack = s
-        bank.add(-chip); msg = ""; save()
+        bank.add(-chip); msg = ""
     }
     function undo() {
         if (stack.length === 0) { msg = "Nothing to undo"; return }
         var s = stack.slice(), e = s.pop(); stack = s
         var b = JSON.parse(JSON.stringify(bets)); b[e[0]] -= e[1]; if (b[e[0]] <= 0) delete b[e[0]]; bets = b
-        bank.add(e[1]); msg = ""; save()
+        bank.add(e[1]); msg = ""
     }
-    function clearBets() { if (staked === 0) return; bank.add(staked); bets = ({}); stack = []; msg = "Bets cleared"; save() }
+    function clearBets() { if (staked === 0) return; bank.add(staked); bets = ({}); stack = []; msg = "Bets cleared" }
     function repeat() {
         var sum = 0; for (var k in lastBets) sum += lastBets[k]
         if (staked > 0 || sum === 0) { msg = sum === 0 ? "No previous bets" : "Clear bets first"; return }
         if (bank.chips < sum) { msg = "Not enough chips to repeat"; return }
-        bets = JSON.parse(JSON.stringify(lastBets)); stack = []; bank.add(-sum); msg = "Repeated last bets"; save()
+        bets = JSON.parse(JSON.stringify(lastBets)); stack = []; bank.add(-sum); msg = "Repeated last bets"
     }
     function roll() {
         if (staked === 0) { msg = "Place a bet first"; return }
@@ -77,14 +74,12 @@ Item {
         if (cash - staking > bestWin) bestWin = cash - staking
         msg = (cash > staking ? "Won " + (cash - staking) + " chips" : (cash === staking ? "Break even" : "Lost " + (staking - cash) + " chips")) +
               (triple ? " · triple " + d[0] + " — big and small lose" : "")
-        save()
+        sys.writeData("chuckaluck", JSON.stringify({ counts: c, rolls: rolls, bestWin: bestWin }))
     }
 
+    Component.onDestruction: if (staked > 0) bank.add(staked)
     Component.onCompleted: {
-        try { var o = JSON.parse(sys.readData("chuckaluck") || "{}"); if (o.counts) counts = o.counts; rolls = o.rolls || 0; bestWin = o.bestWin || 0
-              if (R.check(o, { dice: "array", bets: "object", stack: "array", lastBets: "object", lastWinners: "array", chip: "number", msg: "string" }) && o.dice.length === 3) {
-                  if (chips.indexOf(o.chip) >= 0) chip = o.chip
-                  dice = o.dice; bets = o.bets; stack = o.stack; lastBets = o.lastBets; lastWinners = o.lastWinners; msg = o.msg } } catch (e) {}
+        try { var o = JSON.parse(sys.readData("chuckaluck") || "{}"); if (o.counts) counts = o.counts; rolls = o.rolls || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
 
     AppHeader { id: hd; title: root.t("Chuck-a-Luck"); note: root.t("%1 CHIPS", bank.chips) }
@@ -136,7 +131,7 @@ Item {
         Caps { width: 100; anchors.verticalCenter: parent.verticalCenter; text: root.t("CHIP") }
         Repeater {
             model: cl.chips
-            Btn { width: 150; height: 96; size: 34; label: modelData; filled: cl.chip === modelData; dim: bank.chips < modelData; onClicked: { cl.chip = modelData; cl.save() } }
+            Btn { width: 150; height: 96; size: 34; label: modelData; filled: cl.chip === modelData; dim: bank.chips < modelData; onClicked: cl.chip = modelData }
         }
     }
     Row {

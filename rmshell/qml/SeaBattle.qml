@@ -39,32 +39,15 @@ Item {
                     for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { var nr = rr + dr, nc = cc + dc; if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && g[nr * 10 + nc]) return false } return true })
                 if (ok) cells.forEach(function(x) { g[x] = s + 1 }) } }
         return g }
-    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); ai.stop(); hunt = []; myTurn = true; over = 0; msg = root.t("Fire at the enemy grid"); hints = 0; clearHint(); if (loaded) saveGame() }
-    property bool loaded: false
-    function saveGame() {
-        sys.writeData("seabattle", over ? "" : JSON.stringify({ mine: mine, theirs: theirs, shotsAt: shotsAt, shotsMe: shotsMe, hunt: hunt, myTurn: myTurn, msg: msg, hints: hints }))
-    }
-    function loadGame() {
-        try {
-            var d = JSON.parse(sys.readData("seabattle") || "null")
-            var ok = function (a) { return Array.isArray(a) && a.length === 100 }
-            if (!d || !ok(d.mine) || !ok(d.theirs) || !ok(d.shotsAt) || !ok(d.shotsMe)) return
-            mine = d.mine; theirs = d.theirs; shotsAt = d.shotsAt; shotsMe = d.shotsMe; hunt = Array.isArray(d.hunt) ? d.hunt : []
-            over = 0; hints = d.hints || 0; clearHint()
-            if (allSunk(theirs, shotsAt) || allSunk(mine, shotsMe)) { reset(); return }
-            myTurn = d.myTurn !== false; msg = d.msg || root.t("Fire at the enemy grid")
-            if (!myTurn) ai.restart()            // the tablet was in the middle of its shots
-        } catch (e) {}
-    }
+    function reset() { mine = place(); theirs = place(); var z = []; for (var i = 0; i < 100; i++) z.push(0); shotsAt = z.slice(); shotsMe = z.slice(); ai.stop(); hunt = []; myTurn = true; over = 0; msg = root.t("Fire at the enemy grid"); hints = 0; clearHint() }
     function sunk(grid, shots, id) { for (var i = 0; i < 100; i++) if (grid[i] === id && shots[i] !== 2) return false; return true }
     function allSunk(grid, shots) { for (var i = 0; i < 100; i++) if (grid[i] && shots[i] !== 2) return false; return true }
     function fire(i) {
         if (!myTurn || over || shotsAt[i]) return
         var s = shotsAt.slice(), hit = theirs[i] > 0; s[i] = hit ? 2 : 1; shotsAt = s
         msg = hit ? (sunk(theirs, s, theirs[i]) ? [root.t("Sunk their carrier!"), root.t("Sunk their battleship!"), root.t("Sunk their cruiser!"), root.t("Sunk their submarine!"), root.t("Sunk their destroyer!")][theirs[i] - 1] : root.t("Hit! Fire again")) : root.t("Miss")
-        if (allSunk(theirs, s)) { over = 1; msg = root.t("You sank the whole fleet!"); saveGame(); return }
+        if (allSunk(theirs, s)) { over = 1; msg = root.t("You sank the whole fleet!"); return }
         if (!hit) { myTurn = false; ai.restart() }
-        saveGame()
     }
     function aiShot() {
         var s = shotsMe.slice(), q = hunt.slice(), i = -1
@@ -77,12 +60,11 @@ Item {
             if (sunk(mine, s, mine[i])) q = []
             else [[-1, 0], [1, 0], [0, -1], [0, 1]].forEach(function(d) { var nr = r + d[0], nc = c + d[1]; if (nr >= 0 && nr < 10 && nc >= 0 && nc < 10 && !s[nr * 10 + nc]) q.push(nr * 10 + nc) }) }
         hunt = q
-        if (allSunk(mine, s)) { over = 2; msg = root.t("Your fleet is gone"); saveGame(); return }
+        if (allSunk(mine, s)) { over = 2; msg = root.t("Your fleet is gone"); return }
         if (hit) ai.restart(); else { myTurn = true; msg = root.t("Your turn") }
-        saveGame()
     }
     Timer { id: ai; interval: 700; onTriggered: sb.aiShot() }
-    Component.onCompleted: { reset(); loadGame(); loaded = true; if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     AppHeader { id: hd; title: root.t("Sea Battle"); note: sb.hints > 0 && sb.over === 1 ? (sb.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", sb.hints)) : "" }
     Caps { id: l1; anchors.top: hd.bottom; anchors.topMargin: 4; text: root.t("ENEMY WATERS"); color: root.blue }
     Grid { id: enemy; anchors.top: l1.bottom; anchors.topMargin: 8; anchors.horizontalCenter: parent.horizontalCenter; columns: 10; spacing: 3

@@ -1,6 +1,5 @@
 import QtQuick
 import "MazeWalk.js" as M
-import "GameSave.js" as GS
 Item {
     id: mz
     readonly property var sizes: [{ n: root.t("Small"), w: 9 }, { n: root.t("Medium"), w: 13 }, { n: root.t("Large"), w: 19 }]
@@ -31,30 +30,11 @@ Item {
 
     function fmt(s) { var m = Math.floor(s / 60), r = s % 60; return m + ":" + (r < 10 ? "0" : "") + r }
     function save() { sys.writeData("mazewalk", JSON.stringify({ level: level, bests: bests, wins: wins })) }
-    // the maze in progress (walls, the line drawn, time so far), saved after every step; "" once finished
-    function saveGame() {
-        sys.writeData("mazewalk_game", done || !walls.length ? "" : JSON.stringify({ level: level, walls: walls, trail: trail, steps: steps, started: started,
-            el: started ? GS.elapsedSec(Date.now(), t0) : 0, revealed: revealed, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("mazewalk_game"), function(o) { return GS.isInt(o.level, 0, 2) && GS.isArr(o.walls, sizes[o.level].w * sizes[o.level].w)
-            && GS.isArr(o.trail) && o.trail.length > 0 && o.trail[0] === 0 })
-        if (!o) return false
-        var k = sizes[o.level].w * sizes[o.level].w
-        for (var i = 0; i < o.trail.length; i++) if (!GS.isInt(o.trail[i], 0, k - 1)) return false
-        if (o.trail[o.trail.length - 1] === k - 1) return false
-        level = o.level; walls = o.walls; trail = o.trail; pos = o.trail[o.trail.length - 1]; steps = trail.length - 1; hints = o.hints || 0
-        started = !!o.started; t0 = GS.startFor(Date.now(), o.el); elapsed = started ? (o.el || 0) : 0
-        done = false; revealed = !!o.revealed; path = revealed ? M.solve(walls, gw, gh, 0, goal) : []; hintCell = -1; drawing = false
-        msg = root.t("Keep going")
-        return true
-    }
     function mk(lv) {
         level = lv
         walls = M.generate(sizes[lv].w, sizes[lv].w)
         path = []; pos = 0; trail = [0]; steps = 0; started = false; done = false; revealed = false; elapsed = 0; hints = 0; hintCell = -1
         msg = root.t("Draw a line from the red dot to the green square")
-        saveGame()
     }
     function go(d) {
         if (done) return
@@ -67,7 +47,6 @@ Item {
         trail = t; steps = t.length - 1
         if (pos === goal) finish()
         else msg = root.t("Keep going")
-        saveGame()
     }
     function finish() {
         done = true
@@ -78,7 +57,7 @@ Item {
         var fresh = !revealed && (b[lv] === 0 || elapsed < b[lv])
         if (fresh) b[lv] = elapsed
         bests = b
-        save(); saveGame()
+        save()
         msg = root.t("Out in %1 and %2 steps", fmt(elapsed), steps) + (fresh && b[lv] === elapsed ? root.t(" · new best!") : revealed ? root.t(" (path was shown, no record)") : "") + (hints > 0 ? " · " + (hints === 1 ? root.t("1 hint") : root.t("%1 hints", hints)) : "")
     }
     function tap(i) {
@@ -109,14 +88,14 @@ Item {
         var k = trail.indexOf(c)
         if (k < 0) { drawing = false; msg = root.t("Start your line on the red route"); return }
         drawing = true; hintCell = -1
-        if (k < trail.length - 1) { trail = trail.slice(0, k + 1); pos = c; steps = trail.length - 1; saveGame() }
+        if (k < trail.length - 1) { trail = trail.slice(0, k + 1); pos = c }
     }
     function penMove(x, y) {
         if (!drawing || done) return
         var c = cellAt(x, y)
         if (c < 0 || c === pos) return
         var k = trail.indexOf(c)
-        if (k >= 0) { trail = trail.slice(0, k + 1); pos = c; steps = trail.length - 1; saveGame(); return }   // went back: erase
+        if (k >= 0) { trail = trail.slice(0, k + 1); pos = c; steps = trail.length - 1; return }   // went back: erase
         var add = dirTo(pos, c) >= 0 && M.open(walls, gw, gh, pos, dirTo(pos, c)) ? [c] : bridge(pos, c)
         if (!add) return                       // through a wall: ignore until the pen comes back
         var t = trail.slice()
@@ -128,23 +107,21 @@ Item {
         trail = t; pos = t[t.length - 1]; steps = t.length - 1
         if (pos === goal) { drawing = false; finish() }
         else msg = root.t("Keep drawing")
-        saveGame()
     }
     function giveHint() {
         if (done) return
         var h = M.hint(walls, gw, gh, pos, trail, goal)
         if (!h) return
-        hintCell = h.next; hints++; hintTimer.restart(); saveGame()
+        hintCell = h.next; hints++; hintTimer.restart()
         var dn = [root.t("up"), root.t("right"), root.t("down"), root.t("left")][h.dir]
         msg = h.back ? root.t("Dead end: back up %1 to the ringed square", dn) : h.left === 1 ? root.t("Go %1 to the ringed square (1 step to the exit)", dn) : root.t("Go %1 to the ringed square (%2 steps to the exit)", dn, h.left)
     }
-    function clearLine() { if (done) return; hintCell = -1; trail = [0]; pos = 0; steps = 0; msg = root.t("Line cleared. Draw from the red dot"); saveGame() }
-    function undoLine() { if (done || trail.length < 2) return; hintCell = -1; var t = trail.slice(0, Math.max(1, trail.length - 4)); trail = t; pos = t[t.length - 1]; steps = t.length - 1; saveGame() }
+    function clearLine() { if (done) return; hintCell = -1; trail = [0]; pos = 0; steps = 0; msg = root.t("Line cleared. Draw from the red dot") }
+    function undoLine() { if (done || trail.length < 2) return; hintCell = -1; var t = trail.slice(0, Math.max(1, trail.length - 4)); trail = t; pos = t[t.length - 1]; steps = t.length - 1 }
     function reveal() {
         revealed = true
         path = M.solve(walls, gw, gh, 0, goal)
         msg = root.t("Shortest path shown · this run will not count for the best time")
-        saveGame()
     }
 
     Timer { interval: 1000; repeat: true; running: mz.started && !mz.done && root.setting("games.liveTimer", true) !== false
@@ -159,7 +136,7 @@ Item {
             if (d.wins && d.wins.length === 3) wins = d.wins
             if (d.level !== undefined) lv = d.level
         } catch (e) {}
-        if (!restoreGame()) mk(lv)
+        mk(lv)
     }
 
     AppHeader { id: hd; title: root.t("Maze"); note: mz.sizes[mz.level].n.toUpperCase() + " · " + (mz.done && mz.hints > 0 ? (mz.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", mz.hints)) : root.t("%1 ESCAPED", mz.wins[mz.level])) }

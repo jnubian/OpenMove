@@ -1,6 +1,5 @@
 import QtQuick
 import "FiveLettersLib.js" as FL
-import "FiveLettersFr.js" as FR
 Item {
     id: fl
     property string mode: "daily"           // "daily" | "endless"
@@ -20,20 +19,12 @@ Item {
     readonly property bool over: won || lost
     readonly property var rows: guesses.map(function(g) { return FL.score(g, fl.answer) })
     readonly property var keyState: FL.letterStates(guesses, answer)
-    // answers and keyboard follow the language (French: everyday words without accents, AZERTY keys)
-    readonly property bool french: root.wordLang === "fr"
-    readonly property var answerList: french ? FR.answers : FL.answers
-    readonly property var keyRows: (root.setting("input.layout", "") || (french ? "azerty" : "qwerty")) === "azerty" ? ["azertyuiop", "qsdfghjklm", "wxcvbn"]
-                                 : root.setting("input.layout", "") === "qwertz" ? ["qwertzuiop", "asdfghjkl", "yxcvbnm"] : ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
 
     function save() { sys.writeData("fiveletters", JSON.stringify(st)) }
     function load() {
         try { var o = JSON.parse(sys.readData("fiveletters") || "null"); if (o) { for (var k in o) st[k] = o[k]; st = JSON.parse(JSON.stringify(st)) } } catch (e) {}
-        if ((st.lang || "en") !== root.wordLang) {          // the language changed: today's word and the endless game were in the other one
-            st.lang = root.wordLang; st.dailyKey = ""; st.dailyGuesses = []; st.eAnswer = ""; st.eGuesses = []; st = JSON.parse(JSON.stringify(st))
-        }
         var v0 = {}
-        answerList.forEach(function(w) { v0[w] = 1 })
+        FL.answers.forEach(function(w) { v0[w] = 1 })
         valid = v0
         var x = new XMLHttpRequest()
         x.onreadystatechange = function () {
@@ -41,27 +32,26 @@ Item {
             if (x.status !== 0 && x.status !== 200) return
             var v = {}
             x.responseText.split("\n").forEach(function(w) { w = w.trim(); if (w.length === 5) v[w] = 1 })
-            fl.answerList.forEach(function(w) { v[w] = 1 })
+            FL.answers.forEach(function(w) { v[w] = 1 })
             fl.valid = v
         }
-        x.open("GET", root.wordsFile(""))
+        x.open("GET", Qt.resolvedUrl("words/enable1.txt"))
         x.send()    }
     function startDaily() {
         mode = "daily"; var d = new Date(), key = FL.dateKey(d)
-        if (st.mode !== "daily") { st.mode = "daily"; save() }
-        answer = FL.dailyWord(d, answerList); cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()
+        answer = FL.dailyWord(d); cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()
         guesses = st.dailyKey === key ? st.dailyGuesses.slice() : []
     }
     function startEndless(fresh) {
         mode = "endless"; cur = ""; msg = ""; hints = 0; hintAt = ""; clearHint()
         if (!fresh && st.eAnswer) { answer = st.eAnswer; guesses = st.eGuesses.slice() }
-        else { answer = answerList[Math.floor(Math.random() * answerList.length)]; guesses = [] }
-        st.eAnswer = answer; st.eGuesses = guesses.slice(); st.mode = "endless"; save()
+        else { answer = FL.answers[Math.floor(Math.random() * FL.answers.length)]; guesses = [] }
+        st.eAnswer = answer; st.eGuesses = guesses.slice(); save()
     }
     function clearHint() { hintWord = ""; hintT.stop() }
     function hint() {
         if (over) return
-        var h = FL.hint(guesses, answer, answerList, french ? "noire" : "crane")
+        var h = FL.hint(guesses, answer, FL.answers)
         if (!h) { msg = root.t("No hint: no word on the list fits the clues"); return }
         var key = mode + ":" + guesses.length
         if (hintAt !== key) { hintAt = key; hints++ }
@@ -91,7 +81,7 @@ Item {
         }
         st = s; save()
     }
-    Component.onCompleted: { load(); if (st.mode === "endless" && st.eAnswer) startEndless(false); else startDaily(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Component.onCompleted: { load(); startDaily(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
 
     function tileColor(r, c) {
         if (r >= guesses.length) return "white"
@@ -133,7 +123,7 @@ Item {
                : fl.msg !== "" ? fl.msg : fl.mode === "daily" ? root.t("Today's word · guess %1 of 6", fl.guesses.length + 1) : root.t("Endless · guess %1 of 6", fl.guesses.length + 1) }
     Column {
         anchors.bottom: parent.bottom; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
-        Repeater { model: fl.keyRows
+        Repeater { model: ["qwertyuiop", "asdfghjkl", "zxcvbnm"]
             Row { readonly property int ri: index; spacing: 8; anchors.horizontalCenter: parent.horizontalCenter
                 Btn { visible: parent.ri === 2; width: 124; height: 100; size: 26; label: root.t("Enter"); filled: fl.cur.length === 5; onClicked: fl.enter() }
                 Repeater { model: modelData.split("")

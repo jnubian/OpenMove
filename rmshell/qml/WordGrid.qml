@@ -1,14 +1,10 @@
 import QtQuick
 import "WordHints.js" as HT
 import "TypingTrainer.js" as TT
-import "GameSave.js" as GS
 Item {
     id: wg
     // 16 letter cubes (generic distribution, Qu counts as one tile)
-    // French: the same kind of dice with French letter frequencies (lots of E, no K W X Y Z)
-    readonly property var cubes: root.wordLang === "fr"
-        ? ["ADEMOS", "EIPRTU", "BDEINT", "EILRSV", "EHILNO", "ACDINO", "EFILNR", "AELOPS", "ACENRU", "AIQRTU", "ELMOST", "EGNSTU", "ACERSU", "AENPRU", "DEIMST", "AEJLOT"]
-        : ["AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS", "AOOTTW", "CIMOTU", "DEILRX", "DELRVY", "DISTTY", "EEGHNW", "EEINSU", "EHRTVW", "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"]
+    readonly property var cubes: ["AAEEGN", "ABBJOO", "ACHOPS", "AFFKPS", "AOOTTW", "CIMOTU", "DEILRX", "DELRVY", "DISTTY", "EEGHNW", "EEINSU", "EHRTVW", "EIOSST", "ELRTTY", "HIMNQU", "HLNNRZ"]
     property var tiles: []
     property var path: []
     property var found: []
@@ -17,7 +13,6 @@ Item {
     property bool running: false
     property string msg: ""
     property var dict: null
-    property bool dictLoading: false
     property var wordArr: null                // dictionary words (3+ letters) as an array
     property int hints: 0                     // hints used this round
     property string hintWord: ""
@@ -27,36 +22,19 @@ Item {
     function adj(a, b) { return Math.abs(Math.floor(a / 4) - Math.floor(b / 4)) <= 1 && Math.abs(a % 4 - b % 4) <= 1 }
     function points(w) { var l = w.length; return l <= 4 ? 1 : l === 5 ? 2 : l === 6 ? 3 : l === 7 ? 5 : 11 }
     readonly property int score: found.reduce(function(a, w) { return a + wg.points(w) }, 0)
-    function loadDict() {                      // the word list is read in the background; a round lasts minutes
-        if (dict || dictLoading) return
-        dictLoading = true
-        root.loadWords("", function(txt) { var l = TT.wordLists(txt, root.wordLang); wg.dict = l.dict; wg.wordArr = l.arr; wg.dictLoading = false })
-    }
-    // the round in progress (tiles, words found, time left), saved after every word and every few seconds; "" once the round ends
-    function saveGame() {
-        sys.writeData("wordgrid_game", running ? JSON.stringify({ lang: root.wordLang, tiles: tiles, found: found, secs: secs, hints: hints }) : "")
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("wordgrid_game"), function(o) { return (o.lang || "en") === root.wordLang && GS.isArr(o.tiles, 16) && o.tiles.every(function(x) { return typeof x === "string" && x.length > 0 && x.length <= 2 })
-            && GS.isArr(o.found) && GS.isInt(o.secs, 1, 180) })
-        if (!o) return false
-        loadDict()
-        tiles = o.tiles; found = o.found.filter(function(w) { return typeof w === "string" }); missed = []; path = []; secs = o.secs; hints = o.hints || 0
-        hintWord = ""; clearHint(); msg = ""; running = true
-        return true
-    }
+    function loadDict() { if (dict) return; var l = TT.wordLists(sys.readData("words")); dict = l.dict; wordArr = l.arr }
     function newGame() {
         loadDict(); var c = cubes.slice()
         for (var i = c.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var x = c[i]; c[i] = c[j]; c[j] = x }
         tiles = c.map(function(cube) { var f = cube[Math.floor(Math.random() * 6)]; return f === "Q" ? "QU" : f })
-        path = []; found = []; missed = []; secs = 180; running = true; msg = ""; hints = 0; hintWord = ""; clearHint(); saveGame()
+        path = []; found = []; missed = []; secs = 180; running = true; msg = ""; hints = 0; hintWord = ""; clearHint()
     }
     function clearHint() { hintPath = []; hintT.stop() }
     function hint() {
         if (!running) return
-        var h = wordArr ? HT.gridWord(tiles, wordArr, found) : null
+        var h = HT.gridWord(tiles, wordArr, found)
         if (!h) { msg = root.t("No hint: no more words on this grid"); path = []; return }
-        if (hintWord !== h.word) { hintWord = h.word; hints++; saveGame() }
+        if (hintWord !== h.word) { hintWord = h.word; hints++ }
         path = []; hintPath = h.path.slice(0, 2); hintT.restart()
         msg = root.t("%1 letters, starts at the ringed tiles", h.word.length)
     }
@@ -71,10 +49,10 @@ Item {
         return rec(0, -1, {})
     }
     function finish() {
-        running = false; path = []; clearHint(); saveGame()
+        running = false; path = []; clearHint()
         var letters = {}; tiles.forEach(function(x) { x.toLowerCase().split("").forEach(function(ch) { letters[ch] = 1 }) })
         var m = []
-        for (var wi = 0; wordArr && wi < wordArr.length; wi++) { var w = wordArr[wi], ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
+        for (var wi = 0; wi < wordArr.length; wi++) { var w = wordArr[wi], ok = true; for (var k = 0; k < w.length; k++) if (!letters[w[k]]) { ok = false; break }
             if (ok && found.indexOf(w) < 0 && canMake(w)) m.push(w) }
         m.sort(function(a, b) { return b.length - a.length || (a < b ? -1 : 1) }); missed = m
         var best = parseInt(sys.readData("wordgrid") || "0"); if (score > best) { sys.writeData("wordgrid", String(score)); msg = root.t("New best: %1", score) } else msg = root.t("Best: %1", best)
@@ -83,9 +61,8 @@ Item {
         var w = word(); path = []; clearHint()
         if (w.length < 3) msg = root.t("Too short")
         else if (found.indexOf(w) >= 0) msg = root.t("Already found")
-        else if (!dict) msg = root.t("Word list unavailable")
         else if (!dict[w]) msg = root.t("Not in the word list")
-        else { found = [w].concat(found); msg = "+" + points(w) + "  " + w.toUpperCase(); saveGame() }
+        else { found = [w].concat(found); msg = "+" + points(w) + "  " + w.toUpperCase() }
     }
     function tap(i) {
         if (!running) return
@@ -95,9 +72,8 @@ Item {
         if (path.length && !adj(path[path.length - 1], i)) { path = [i]; return }
         path = path.concat([i])
     }
-    Timer { interval: 1000; repeat: true; running: wg.running; onTriggered: { wg.secs--; if (wg.secs <= 0) wg.finish(); else if (wg.secs % 5 === 0) wg.saveGame() } }
-    Component.onDestruction: saveGame()
-    Component.onCompleted: { if (!restoreGame()) newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
+    Timer { interval: 1000; repeat: true; running: wg.running; onTriggered: { wg.secs--; if (wg.secs <= 0) wg.finish() } }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) }
     AppHeader { id: hd; title: root.t("Word Grid"); note: wg.running ? Math.floor(wg.secs / 60) + ":" + ("0" + wg.secs % 60).slice(-2) + " · " + root.t("%1 PTS", wg.score) : root.t("TIME · %1 PTS", wg.score) + (wg.hints > 0 ? " · " + (wg.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", wg.hints)) : "") }
     Serif { id: cur; anchors.top: hd.bottom; anchors.topMargin: 6; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(wg.path.length ? 64 : 40); font.weight: Font.DemiBold; height: 80; verticalAlignment: Text.AlignVCenter
             text: wg.path.length ? wg.word().toUpperCase() : (wg.msg || root.t("Trace words through touching letters")); color: wg.path.length ? root.blue : "#777"

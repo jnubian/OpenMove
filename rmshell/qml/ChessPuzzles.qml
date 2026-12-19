@@ -37,30 +37,7 @@ Item {
     readonly property var themeColours: ({ green: ["#eef2e6", "#6f9a63"], brown: ["#f0d9b5", "#b58863"], grey: ["#ffffff", "#9a9a9a"] })
     readonly property var glyph: ({ K: "♔", Q: "♕", R: "♖", B: "♗", N: "♘", P: "♙", k: "♚", q: "♛", r: "♜", b: "♝", n: "♞", p: "♟" })
 
-    property int curIdx: -1                 // index in Data.PUZZLES of the puzzle being solved
-    property bool loaded: false
-    // the stats, plus the puzzle in progress (which one, how far, whether a mistake was made) so it can be resumed
-    function save() {
-        var o = {}
-        for (var k in stats) o[k] = stats[k]
-        if (screen === "play" && !finished && curIdx >= 0 && pz)
-            o.cur = { idx: curIdx, mode: mode, themeKey: themeKey, themeName: themeName, step: step, mistake: mistake, scored: scored }
-        sys.writeData("chesspuzzles", JSON.stringify(o))
-    }
-    onScreenChanged: if (loaded) save()
-    function resume(c) {
-        if (!c || !(c.idx >= 0 && c.idx < Data.PUZZLES.length) || !(c.step >= 1)) return
-        var p = PL.unpack(Data.PUZZLES[c.idx])
-        var r = PL.replayTo(Ch, p, c.step)
-        if (!r || c.step >= p.moves.length) return
-        pz = p; curIdx = c.idx; mode = c.mode === "daily" || c.mode === "theme" ? c.mode : "rated"
-        themeKey = c.themeKey || ""; themeName = c.themeName || ""
-        board = r.st; meWhite = r.st.w; step = c.step; lastMv = { f: r.last.f, t: r.last.t }
-        sel = -1; targets = []; promo = null; finished = false; tone = 0; ratingNote = ""
-        mistake = !!c.mistake; scored = !!c.scored
-        msg = c.step > 1 ? root.t("Good. Find the next move.") : (meWhite ? root.t("Find the best move for White.") : root.t("Find the best move for Black."))
-        screen = "play"
-    }
+    function save() { sys.writeData("chesspuzzles", JSON.stringify(stats)) }
     function patch(p) {
         var s = {}
         for (var k in stats) s[k] = stats[k]
@@ -73,11 +50,10 @@ Item {
             var o = JSON.parse(sys.readData("chesspuzzles") || "null")
             if (o) stats = { solved: o.solved || 0, tried: o.tried || 0, streak: o.streak || 0, best: o.best || 0,
                              rating: o.rating || PL.START_RATING, seen: o.seen || [], daily: o.daily || "", dailyWin: !!o.dailyWin }
-            if (o && o.cur) resume(o.cur)
         } catch (e) {}
     }
     Component.onCompleted: {
-        load(); loaded = true
+        load()
         // screenshot hooks: "#themes", "#daily", "#rated"
         if (startPage.indexOf("#themes") >= 0) screen = "themes"
         else if (startPage.indexOf("#daily") >= 0) startDaily()
@@ -87,7 +63,7 @@ Item {
     // ---- starting puzzles ----
     function begin(m, i, alreadyScored) {
         mode = m; notice = ""
-        pz = PL.unpack(Data.PUZZLES[i]); curIdx = i
+        pz = PL.unpack(Data.PUZZLES[i])
         scored = alreadyScored
         patch({ seen: PL.remember(stats.seen, i) })
         screen = "play"
@@ -103,7 +79,6 @@ Item {
         var o = PL.parseUci(pz.moves[0])
         lastMv = { f: o.f, t: o.t }
         msg = meWhite ? root.t("Find the best move for White.") : root.t("Find the best move for Black.")
-        save()
     }
     function startDaily() { begin("daily", PL.dailyIndex(Data.PUZZLES, today), dailyDone) }
     function startRated() {
@@ -147,7 +122,6 @@ Item {
         if (!PL.isExpected(Ch, pz, step, u, after)) {
             mistake = true
             if (!scored) record(false)
-            save()
             tone = 2
             msg = root.t("Not quite. Try again, or tap Solution to see the answer.")
             return
@@ -164,12 +138,10 @@ Item {
             if (!scored) record(true)
             tone = mistake ? 0 : 1
             msg = mistake ? root.t("Solved, but the first try was wrong.") : root.t("Correct!")
-            save()
             return
         }
         tone = 0
         msg = root.t("Good. Find the next move.")
-        save()
     }
     function showSolution() {
         if (finished || !board) return
@@ -182,7 +154,6 @@ Item {
         if (!scored) record(false)
         tone = 0
         msg = root.t("Here is the solution. Tap Next for another puzzle.")
-        save()
     }
     function tap(i) {
         if (finished || promo !== null || board === null) return

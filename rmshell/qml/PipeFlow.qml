@@ -1,6 +1,5 @@
 import QtQuick
 import "PipeFlow.js" as PF
-import "GameSave.js" as GS
 Item {
     id: pf
     readonly property var sizes: [5, 6, 7]
@@ -25,21 +24,6 @@ Item {
     readonly property int connected: litCells.length
 
     function save() { sys.writeData("pipeflow", JSON.stringify({ sizeIdx: sizeIdx, best: best, wins: wins })) }
-    // the puzzle in progress (tiles, turns, undo history), saved after every turn; "" once solved
-    function saveGame() {
-        sys.writeData("pipeflow_game", solved ? "" : JSON.stringify({ sizeIdx: sizeIdx, base: base, rot: rot, start: start, hist: hist.slice(-100), moves: moves, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("pipeflow_game"), function(o) { var k = sizes[o.sizeIdx] * sizes[o.sizeIdx]
-            return GS.isInt(o.sizeIdx, 0, 2) && GS.isArr(o.base, k) && GS.isArr(o.rot, k) && GS.isArr(o.start, k) && GS.isArr(o.hist) })
-        if (!o) return false
-        var k = sizes[o.sizeIdx] * sizes[o.sizeIdx]
-        sizeIdx = o.sizeIdx; base = o.base; rot = o.rot; start = o.start; moves = o.moves || 0; hints = o.hints || 0; hintCell = -1
-        hist = o.hist.filter(function(h) { return GS.isArr(h, k) })
-        if (solved) return false
-        msg = root.t("Turn the pipes so every tile connects to the green source")
-        return true
-    }
     function newGame(si) {
         sizeIdx = si
         var k = sizes[si]
@@ -53,7 +37,6 @@ Item {
         } while (probe.length === k * k && tries < 50)
         rot = r; start = r.slice(); hist = []; moves = 0; hints = 0; hintCell = -1
         msg = root.t("Turn the pipes so every tile connects to the green source")
-        saveGame()
     }
     function tap(i) {
         if (solved) return
@@ -67,23 +50,21 @@ Item {
             best = b; wins = w; save()
             msg = hints > 0 ? (hints === 1 ? root.t("All connected in %1 turns and 1 hint!", moves) : root.t("All connected in %1 turns and %2 hints!", moves, hints)) : root.t("All connected in %1 turns!", moves)
         } else msg = root.t("Turn the pipes so every tile connects to the green source")
-        saveGame()
     }
     function undo() {
         if (hist.length === 0 || solved) return
         var h = hist.slice(); var prev = h.pop()
         hist = h; rot = prev; moves = Math.max(0, moves - 1); hintCell = -1
         msg = root.t("Undone")
-        saveGame()
     }
     function giveHint() {
         if (solved) return
         var h = PF.hint(n, base, rot, src)
         if (!h) { msg = root.t("No hint: every pipe is already in place"); return }
-        hintCell = h.cell; hints++; hintTimer.restart(); saveGame()
+        hintCell = h.cell; hints++; hintTimer.restart()
         msg = h.turns === 1 ? root.t("Turn the ringed pipe 1 time to link it towards the source") : root.t("Turn the ringed pipe %1 times to link it towards the source", h.turns)
     }
-    function restart() { hintCell = -1; rot = start.slice(); hist = []; moves = 0; msg = root.t("Back to the starting pipes"); saveGame() }
+    function restart() { hintCell = -1; rot = start.slice(); hist = []; moves = 0; msg = root.t("Back to the starting pipes") }
 
     Timer { id: hintTimer; interval: 8000; onTriggered: pf.hintCell = -1 }
     Component.onCompleted: {
@@ -95,7 +76,7 @@ Item {
             if (d.wins && d.wins.length === 3) wins = d.wins
             if (d.sizeIdx !== undefined) si = d.sizeIdx
         } catch (e) {}
-        if (!restoreGame()) newGame(si)
+        newGame(si)
     }
 
     AppHeader { id: hd; title: root.t("Pipes"); note: pf.n + "×" + pf.n + " · " + (pf.solved && pf.hints > 0 ? (pf.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", pf.hints)) : root.t("%1 CONNECTED", pf.wins[pf.sizeIdx])) }

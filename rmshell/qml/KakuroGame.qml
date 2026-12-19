@@ -1,6 +1,5 @@
 import QtQuick
 import "Kakuro.js" as K
-import "KakuroCalc.js" as KC
 import "HintsGrid.js" as HG
 Item {
     id: kk
@@ -32,21 +31,10 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onValsChanged: clearHint()
     onSelChanged: clearHint()
-    property var calc: KC.init()
-    function save() { if (puz) sys.writeData("kakuro", JSON.stringify({ n: n, puz: puz, vals: vals, hints: hints })) }
-    function newGame() { puz = K.generate(n); vals = {}; sel = -1; bad = []; solved = false; hints = 0; clearHint(); save() }
-    function restore() {
-        try {
-            var o = JSON.parse(sys.readData("kakuro") || "null")
-            if (!o || [6, 8, 10].indexOf(o.n) < 0) return false
-            n = o.n                                   // the size is remembered even if the puzzle cannot be restored
-            if (!o.puz || !o.puz.cells || o.puz.cells.length !== o.n * o.n || !o.puz.runs) return false
-            puz = o.puz; vals = o.vals || {}; hints = o.hints || 0; sel = -1; solved = false; check(); return true
-        } catch (e) { return false }
-    }
+    function newGame() { puz = K.generate(n); vals = {}; sel = -1; bad = []; solved = false; hints = 0; clearHint() }
     function setVal(d) {
         if (sel < 0 || solved) return
-        var o = JSON.parse(JSON.stringify(vals)); if (d) o[sel] = d; else delete o[sel]; vals = o; check(); save()
+        var o = JSON.parse(JSON.stringify(vals)); if (d) o[sel] = d; else delete o[sel]; vals = o; check()
     }
     function check() {
         var b = [], full = true
@@ -58,7 +46,7 @@ Item {
         })
         bad = b; solved = full && !b.length
     }
-    Component.onCompleted: { if (!restore()) newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    Component.onCompleted: { newGame(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real cell: 858 / n
     AppHeader { id: hd; title: root.t("Kakuro"); note: kk.n + "×" + kk.n + (kk.solved && kk.hints ? " · " + (kk.hints > 1 ? root.t("%1 HINTS", kk.hints) : root.t("1 HINT")) : "") }
     Serif { id: sub; anchors.top: hd.bottom; anchors.topMargin: 2; width: 858; font.pixelSize: root.fs(27); color: "#777"; wrapMode: Text.WordWrap
@@ -85,26 +73,11 @@ Item {
     Serif { id: st; anchors.top: grid.bottom; anchors.topMargin: 16; anchors.horizontalCenter: parent.horizontalCenter; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap
             font.pixelSize: root.fs(kk.hintText ? 32 : 44); font.weight: Font.DemiBold
             color: kk.solved ? root.green : kk.hintText ? "black" : "#777"; text: kk.solved ? root.t("Solved!") : kk.hintText ? kk.hintText : kk.bad.length ? root.t("Something doesn't add up") : root.t("Tap a white square, then a digit") }
-    // Add / subtract helper for the run totals
-    Rectangle { id: calcBox; anchors.bottom: pad.top; anchors.bottomMargin: 14; width: 852; height: 150; color: "transparent"
-        border.width: 3; border.color: "#bbb"; radius: 8
-        Text { id: calcOut; x: 16; y: 6; width: 220; height: 60; verticalAlignment: Text.AlignVCenter; elide: Text.ElideLeft; visible: kk.calc.entry !== "" || kk.calc.acc !== null   // empty: the label below shows instead
-               font.family: root.serif; font.weight: Font.DemiBold; font.pixelSize: root.fs(42); text: KC.text(kk.calc) }
-        Text { x: 16; y: 6; width: 220; height: 60; verticalAlignment: Text.AlignVCenter; visible: !calcOut.visible   // says what the box is while it's empty
-               text: root.caps(root.t("Calculator")); font.family: root.sans; font.weight: Font.Bold; font.pixelSize: root.fs(20); font.letterSpacing: 2.5; color: "#888" }
-        Row { x: 240; y: 6; spacing: 8
-            Btn { width: 100; height: 60; size: 30; label: "+"; filled: kk.calc.op === "+"; onClicked: kk.calc = KC.operator(kk.calc, "+") }
-            Btn { width: 100; height: 60; size: 30; label: "\u2212"; filled: kk.calc.op === "-"; onClicked: kk.calc = KC.operator(kk.calc, "-") }
-            Btn { width: 100; height: 60; size: 30; label: "="; onClicked: kk.calc = KC.equals(kk.calc) }
-            Btn { width: 100; height: 60; size: 26; label: "\u232b"; onClicked: kk.calc = KC.back(kk.calc) }
-            Btn { width: 100; height: 60; size: 26; label: "C"; onClicked: kk.calc = KC.init() } }
-        Row { x: 8; y: 78; spacing: 6
-            Repeater { model: 10; Btn { width: 78; height: 62; size: 32; label: (index + 1) % 10; onClicked: kk.calc = KC.digit(kk.calc, (index + 1) % 10) } } } }
     Row { id: pad; anchors.bottom: ctl.top; anchors.bottomMargin: 14; spacing: 8
         Repeater { model: 9; Btn { width: 78; height: 92; size: 38; label: index + 1; onClicked: kk.setVal(index + 1) } }
         Btn { width: 78; height: 92; size: 24; label: root.t("Del"); onClicked: kk.setVal(0) } }
     Row { id: ctl; anchors.bottom: parent.bottom; spacing: 18
-        Repeater { model: [6, 8, 10]; Btn { width: 140; label: modelData + "×" + modelData; filled: kk.n === modelData; onClicked: { if (kk.n !== modelData) kk.n = modelData; kk.newGame() } } }
+        Repeater { model: [6, 8, 10]; Btn { width: 140; label: modelData + "×" + modelData; filled: kk.n === modelData; onClicked: { kk.n = modelData; kk.newGame() } } }
         Btn { width: 190; label: root.t("New puzzle"); size: 28; onClicked: kk.newGame() }
         Btn { width: 170; label: root.t("Hint"); visible: kk.hintOn && !kk.solved; onClicked: kk.showHint() } }
 }

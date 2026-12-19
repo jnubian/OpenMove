@@ -1,7 +1,6 @@
 import QtQuick
 import "Cards.js" as C
 import "HintsCards.js" as HC
-import "Resume.js" as R
 Item {
     id: pk
     readonly property var names: ["You", "Ada", "Bram", "Cees"]
@@ -75,20 +74,6 @@ Item {
         onTriggered: { if (pk.hole[0].length === 0) pk.deal(); else if (pk.myTurn) pk.showHint() }
     }
 
-    // The table (stacks, cards, bets, whose turn) is kept after every action and picked up again when the page opens.
-    function save() { sys.writeData("holdem", JSON.stringify({ stack: stack, hole: hole, board: board, deck: deck, bet: bet, contrib: contrib, folded: folded, acted: acted, lastAct: lastAct, button: button, toAct: toAct, curBet: curBet, minRaise: minRaise, raises: raises, street: street, showdown: showdown, msg: msg, winners: winners, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("holdem"))
-        if (!R.check(o, { stack: "array", hole: "array", board: "array", deck: "array", bet: "array", contrib: "array", folded: "array", acted: "array", lastAct: "array", button: "number", toAct: "number", curBet: "number", minRaise: "number", raises: "number", street: "number", showdown: "boolean", winners: "array" })) return false
-        if (o.stack.length !== 4 || o.hole.length !== 4 || o.bet.length !== 4 || o.contrib.length !== 4 || o.folded.length !== 4 || o.acted.length !== 4 || o.lastAct.length !== 4) return false
-        stack = o.stack; hole = o.hole; board = o.board; deck = o.deck; bet = o.bet; contrib = o.contrib; folded = o.folded; acted = o.acted; lastAct = o.lastAct
-        button = o.button; toAct = o.toAct; curBet = o.curBet; minRaise = o.minRaise; raises = o.raises; street = o.street; showdown = o.showdown; winners = o.winners
-        msg = o.msg || ""
-        hints = o.hints || 0
-        if (street < 4 && toAct > 0) botTimer.restart()
-        return true
-    }
-    Component.onCompleted: restore()
     function inHand(i) { return !folded[i] && (stack[i] > 0 || contrib[i] > 0) && hole[i].length === 2 }
     function canAct(i) { return inHand(i) && stack[i] > 0 }
     function nextFrom(i, pred) { for (var k = 1; k <= 4; k++) { var j = (i + k) % 4; if (pred(j)) return j } return -1 }
@@ -112,7 +97,6 @@ Item {
         curBet = bb; minRaise = bb; raises = 0; street = 0; acted = [false, false, false, false]; msg = ""
         toAct = nextFrom(b, canAct)
         advance()
-        save()
     }
     function act(i, kind, raiseTo) {
         if (i === 0) clearHint()
@@ -128,7 +112,6 @@ Item {
         set("acted", i, true)
         toAct = nextFrom(i, canAct)
         advance()
-        save()
     }
     function streetDone() {
         for (var i = 0; i < 4; i++) if (canAct(i) && (!acted[i] || bet[i] < curBet)) return false
@@ -277,7 +260,7 @@ Item {
         anchors.bottom: parent.bottom; spacing: 14; visible: !pk.myTurn && (pk.street === 4 || pk.hole[0].length === 0)
         Btn { width: 560; height: 120; filled: true; size: 36; label: root.t("Deal"); visible: pk.stack[0] > 0 && [1, 2, 3].some(function(i) { return pk.stack[i] > 0 }); onClicked: pk.deal() }
         Btn { width: 284; height: 120; size: 32; label: root.t("New table")
-              onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = root.t("Fresh table · 1000 chips each"); pk.winners = []; pk.lastAct = ["", "", "", ""]; pk.hints = 0; pk.save() } }
+              onClicked: { pk.stack = [1000, 1000, 1000, 1000]; pk.hole = [[], [], [], []]; pk.board = []; pk.contrib = [0, 0, 0, 0]; pk.bet = [0, 0, 0, 0]; pk.street = 4; pk.msg = root.t("Fresh table · 1000 chips each"); pk.winners = []; pk.lastAct = ["", "", "", ""]; pk.hints = 0 } }
     }
     Caps { anchors.bottom: parent.bottom; anchors.bottomMargin: 40; anchors.horizontalCenter: parent.horizontalCenter; visible: !pk.myTurn && pk.street < 4 && pk.hole[0].length > 0
            text: pk.toAct > 0 ? root.t("%1 IS THINKING…", pk.names[pk.toAct].toUpperCase()) : ""; color: "#777"; font.pixelSize: root.fs(22) }

@@ -1,6 +1,5 @@
 import QtQuick
 import "RouletteLib.js" as RL
-import "Resume.js" as R
 Item {
     id: rl
     Bank { id: bank }
@@ -35,30 +34,29 @@ Item {
 
     function colOf(c) { return c === "r" ? root.accent : (c === "g" ? root.green : "black") }
     function amt(k) { return bets[k] || 0 }
-    // Chips on the table are already off the bank balance, so they are kept with the table (not refunded) and come back on opening.
-    function save() { sys.writeData("roulette", JSON.stringify({ hist: hist, spins: spins, bestWin: bestWin, bets: bets, stack: stack, lastBets: lastBets, lastWinners: lastWinners, chip: chip, last: last, msg: msg })) }
+    function save() { sys.writeData("roulette", JSON.stringify({ hist: hist, spins: spins, bestWin: bestWin })) }
 
     function place(k) {
         if (bank.chips < chip) { msg = "Not enough chips for that chip"; return }
         var b = JSON.parse(JSON.stringify(bets)); b[k] = (b[k] || 0) + chip; bets = b
         var s = stack.slice(); s.push([k, chip]); stack = s
-        bank.add(-chip); msg = ""; save()
+        bank.add(-chip); msg = ""
     }
     function undo() {
         if (stack.length === 0) { msg = "Nothing to undo"; return }
         var s = stack.slice(), e = s.pop(); stack = s
         var b = JSON.parse(JSON.stringify(bets)); b[e[0]] -= e[1]; if (b[e[0]] <= 0) delete b[e[0]]; bets = b
-        bank.add(e[1]); msg = ""; save()
+        bank.add(e[1]); msg = ""
     }
     function clearBets() {
         if (staked === 0) return
-        bank.add(staked); bets = ({}); stack = []; msg = "Bets cleared"; save()
+        bank.add(staked); bets = ({}); stack = []; msg = "Bets cleared"
     }
     function repeat() {
         var sum = 0; for (var k in lastBets) sum += lastBets[k]
         if (staked > 0 || sum === 0) { msg = sum === 0 ? "No previous bets" : "Clear bets first"; return }
         if (bank.chips < sum) { msg = "Not enough chips to repeat"; return }
-        bets = JSON.parse(JSON.stringify(lastBets)); stack = []; bank.add(-sum); msg = "Repeated last bets"; save()
+        bets = JSON.parse(JSON.stringify(lastBets)); stack = []; bank.add(-sum); msg = "Repeated last bets"
     }
     function spinNow() {
         if (staked === 0) { msg = "Place a bet first"; return }
@@ -73,11 +71,9 @@ Item {
         save()
     }
 
+    Component.onDestruction: if (staked > 0) bank.add(staked)
     Component.onCompleted: {
-        try { var o = JSON.parse(sys.readData("roulette") || "{}"); hist = o.hist || []; spins = o.spins || 0; bestWin = o.bestWin || 0
-              if (R.check(o, { bets: "object", stack: "array", lastBets: "object", lastWinners: "array", chip: "number", last: "number", msg: "string" })) {
-                  if (chips.indexOf(o.chip) >= 0) chip = o.chip
-                  bets = o.bets; stack = o.stack; lastBets = o.lastBets; lastWinners = o.lastWinners; last = o.last; msg = o.msg } } catch (e) {}
+        try { var o = JSON.parse(sys.readData("roulette") || "{}"); hist = o.hist || []; spins = o.spins || 0; bestWin = o.bestWin || 0 } catch (e) {}
     }
 
     AppHeader { id: hd; title: root.t("Roulette"); note: root.t("%1 CHIPS", bank.chips) }
@@ -174,7 +170,7 @@ Item {
         Repeater {
             model: rl.chips
             Btn { width: 160; height: 96; size: 34; label: modelData; filled: rl.chip === modelData; dim: bank.chips < modelData
-                  onClicked: { rl.chip = modelData; rl.save() } }
+                  onClicked: rl.chip = modelData }
         }
     }
     Row {

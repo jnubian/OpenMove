@@ -1,6 +1,5 @@
 import QtQuick
 import "Spades.js" as S
-import "Resume.js" as R
 Item {
     id: sp
     width: 858; height: 1600
@@ -38,20 +37,7 @@ Item {
         var contract = (nils[a] ? 0 : bids[a]) + (nils[b] ? 0 : bids[b])
         return root.t("BID %1 · TOOK %2", contract, tricks[a] + tricks[b])
     }
-    function save() { sys.writeData("spades", JSON.stringify({ scores: scores, bags: bags, handNo: handNo, wins: wins, losses: losses,
-        hand: { hands: hands, trick: trick, bids: bids, nils: nils, tricks: tricks, dealer: dealer, leader: leader, turn: turn, bidCount: bidCount, spadesBroken: spadesBroken, phase: phase, msg: msg } })) }
-    // A hand in progress is picked up again where it was left (bids, cards, trick, whose turn).
-    function restoreHand(o) {
-        var h = o && o.hand
-        if (!R.check(h, { hands: "array", trick: "array", bids: "array", nils: "array", tricks: "array", dealer: "number", leader: "number", turn: "number", bidCount: "number", spadesBroken: "boolean", phase: "number" })) return false
-        if (h.phase > 2 || h.hands.length !== 4) return false
-        collect.stop(); bot.stop(); botBidT.stop()
-        hands = h.hands; trick = h.trick; bids = h.bids; nils = h.nils; tricks = h.tricks; dealer = h.dealer; leader = h.leader; turn = h.turn; bidCount = h.bidCount
-        spadesBroken = h.spadesBroken; phase = h.phase; msg = h.msg || ""; myBid = 3; myNil = false
-        if (phase === 0 && bidSeat !== 0) botBidT.restart()
-        else if (phase === 1) { if (trick.length === 4) { turn = -1; collect.restart() } else if (turn > 0) bot.restart() }
-        return true
-    }
+    function save() { sys.writeData("spades", JSON.stringify({ scores: scores, bags: bags, handNo: handNo, wins: wins, losses: losses })) }
     function deal() {
         collect.stop(); bot.stop()
         var d = S.deck(), h = [[], [], [], []]
@@ -60,7 +46,6 @@ Item {
         bids = [-1, -1, -1, -1]; nils = [false, false, false, false]; tricks = [0, 0, 0, 0]
         trick = []; spadesBroken = false; bidCount = 0; phase = 0; myBid = 3; myNil = false; msg = ""
         if (bidSeat !== 0) botBidT.restart()
-        save()
     }
     function nextHand() { handNo++; dealer = handNo % 4; deal(); save() }
     function newGame() { scores = [0, 0]; bags = [0, 0]; handNo = 0; dealer = 0; deal(); save() }
@@ -70,7 +55,6 @@ Item {
         bidCount++
         if (bidCount >= 4) startPlay()
         else if (bidSeat !== 0) botBidT.restart()
-        save()
     }
     function startPlay() {
         phase = 1; leader = (dealer + 1) % 4; turn = leader; msg = ""
@@ -84,7 +68,6 @@ Item {
         trick = trick.concat([{ p: p, c: c }])
         if (trick.length === 4) { turn = -1; collect.restart() }
         else { turn = (p + 1) % 4; if (turn !== 0) bot.restart() }
-        save()
     }
     function botMove() {
         var p = turn, tm = p % 2
@@ -101,7 +84,6 @@ Item {
         trick = []; leader = w; turn = w
         if (tk[0] + tk[1] + tk[2] + tk[3] === 13) endHand()
         else if (turn !== 0) bot.restart()
-        if (phase === 1) save()
     }
     function endHand() {
         var r = S.scoreHand(bids, nils, tricks, bags)
@@ -125,7 +107,6 @@ Item {
         try { var o = JSON.parse(sys.readData("spades") || "null")
             if (o) { wins = o.wins || 0; losses = o.losses || 0
                 if (o.scores && Math.max(o.scores[0], o.scores[1]) < 500) { scores = o.scores; bags = o.bags || [0, 0]; handNo = o.handNo || 0 } }
-            if (o && Math.max(scores[0], scores[1]) < 500 && restoreHand(o)) return
         } catch (e) {}
         dealer = handNo % 4
         deal()
@@ -179,8 +160,8 @@ Item {
         Repeater { model: sp.hands[0]
             Card { x: index * Math.min(62, (858 - 114) / Math.max(1, sp.hands[0].length - 1)); y: 30
                    rank: modelData.r; suit: modelData.s; s: 0.95
-                   opacity: sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(sp.hands[0][index]) < 0 ? 0.4 : 1
-                   MouseArea { anchors.fill: parent; onClicked: { if (sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(sp.hands[0][index]) >= 0) sp.play(0, sp.hands[0][index]) } } } }
+                   opacity: sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(modelData) < 0 ? 0.4 : 1
+                   MouseArea { anchors.fill: parent; onClicked: { if (sp.phase === 1 && sp.turn === 0 && sp.ok.indexOf(modelData) >= 0) sp.play(0, modelData) } } } }
     }
     NewBtn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.left: parent.left; width: 300; caption: root.t("New game"); busy: sp.handNo > 0 && sp.phase < 3; onConfirmed: sp.newGame() }
     Btn { anchors.top: handBox.bottom; anchors.topMargin: 30; anchors.right: parent.right; width: 400; filled: true; visible: sp.phase === 2; label: root.t("Next hand"); onClicked: sp.nextHand() }

@@ -2,8 +2,7 @@ import QtQuick
 import "Cryptogram.js" as C
 Item {
     id: cg
-    readonly property var bank: root.wordLang === "fr" ? C.QUOTES_FR : C.QUOTES      // quotes and proverbs of the language
-    property int qi: -1                 // index into the quote list `bank`
+    property int qi: -1                 // index into C.QUOTES
     property string ckey: ""            // 26-letter cipher key: ckey[plain] = cipher letter
     property var guess: []              // 26 entries: cipher index -> plain letter guessed ("" = empty)
     property int sel: -1                // selected cipher letter index, -1 = none
@@ -17,23 +16,21 @@ Item {
     property var seen: []               // quote indices already played
     property int solvedCount: 0
     property int perfect: 0             // solved without hints
-    readonly property string enc: qi >= 0 && ckey.length === 26 ? C.encrypt(bank[qi][0], ckey) : ""
+    readonly property string enc: qi >= 0 && ckey.length === 26 ? C.encrypt(C.QUOTES[qi][0], ckey) : ""
     readonly property var inv: ckey.length === 26 ? C.inverse(ckey) : []
     readonly property var words: C.layout(enc)
     readonly property var sc: enc ? C.score(enc, ckey, guess) : { ok: 0, total: 0 }
-    readonly property var cur: bank[qi] ? bank[qi] : ["", ""]
+    readonly property var cur: C.QUOTES[qi] ? C.QUOTES[qi] : ["", ""]
 
     function save() {
-        sys.writeData("cryptogram", JSON.stringify({ lang: root.wordLang, seen: seen, solved: solvedCount, perfect: perfect,
+        sys.writeData("cryptogram", JSON.stringify({ seen: seen, solved: solvedCount, perfect: perfect,
                                                      qi: qi, key: ckey, guess: guess, hinted: hinted, won: won }))
     }
     function load() {
         try {
             var o = JSON.parse(sys.readData("cryptogram") || "null")
             if (!o) return false
-            solvedCount = o.solved || 0; perfect = o.perfect || 0
-            if ((o.lang || "en") !== root.wordLang) return false         // saved quote indexes belong to the other language's list
-            seen = o.seen || []
+            seen = o.seen || []; solvedCount = o.solved || 0; perfect = o.perfect || 0
             if (o.key && o.key.length === 26 && o.qi >= 0 && o.guess && o.guess.length === 26) {
                 qi = o.qi; ckey = o.key; guess = o.guess; hinted = !!o.hinted; won = !!o.won
                 return true
@@ -42,8 +39,8 @@ Item {
         return false
     }
     function newQuote() {
-        var i = C.pickIndex(seen, Math.random, bank)
-        if (i < 0) { seen = []; i = C.pickIndex([], Math.random, bank) }
+        var i = C.pickIndex(seen, Math.random)
+        if (i < 0) { seen = []; i = C.pickIndex([], Math.random) }
         seen = seen.concat([i])
         qi = i; ckey = C.randomKey(Math.random)
         var g = []; for (var k = 0; k < 26; k++) g.push("")

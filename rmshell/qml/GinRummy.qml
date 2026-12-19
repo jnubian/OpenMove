@@ -1,7 +1,6 @@
 import QtQuick
 import "GinRummy.js" as GR
 import "HintsCards.js" as HC
-import "Resume.js" as R
 Item {
     id: gr
     property int you: 0
@@ -63,17 +62,7 @@ Item {
     readonly property var upc: disc.length ? disc[disc.length - 1] : null
     readonly property var tints: ["#d6eedc", "#cfe0f7", "#fbe8bf", "#f7d0d2"]
     function nm(c) { return ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"][c.r] + ["♠", "♥", "♦", "♣"][c.s] }
-    function save() { sys.writeData("ginrummy", JSON.stringify({ wins: wins, losses: losses, you: you, bot: bot, hwYou: hwYou, hwBot: hwBot, handNo: handNo, dealer: dealer,
-        hand: { stock: stock, disc: disc, ph: ph, bh: bh, phase: phase, stockOnly: stockOnly, botPassed: botPassed, sel: sel, takenId: takenId, log: log, res: res, hints: hints } })) }
-    // A hand in progress (not a finished game) is picked up again where it was left.
-    function restoreHand(o) {
-        var h = o && o.hand
-        if (!R.check(h, { stock: "array", disc: "array", ph: "array", bh: "array", phase: "string", stockOnly: "boolean", botPassed: "boolean", sel: "number", takenId: "number" })) return false
-        if (h.phase === "over" || ["offer", "draw", "discard", "result"].indexOf(h.phase) < 0 || (h.phase === "result" && !h.res)) return false
-        clearHint(); stock = h.stock; disc = h.disc; ph = h.ph; bh = h.bh; phase = h.phase; stockOnly = h.stockOnly; botPassed = h.botPassed; sel = h.sel; takenId = h.takenId
-        log = h.log || ""; res = h.res || null; hints = h.hints || 0; handNo = o.handNo || 1; dealer = o.dealer || "b"
-        return true
-    }
+    function save() { sys.writeData("ginrummy", JSON.stringify({ wins: wins, losses: losses, you: you, bot: bot, hwYou: hwYou, hwBot: hwBot, handNo: handNo, dealer: dealer })) }
     function newGame() { hints = 0; you = 0; bot = 0; hwYou = 0; hwBot = 0; handNo = 0; dealer = "b"; newHand() }
     function newHand() {
         clearHint()
@@ -88,20 +77,17 @@ Item {
         save()
     }
     function popDisc() { var d = disc.slice(), c = d.pop(); disc = d; return c }
-    function takeUp() { takeUpIn(); save() }
-    function takeUpIn() {
+    function takeUp() {
         clearHint()
         var u = disc[disc.length - 1]
         disc = disc.slice(0, disc.length - 1); ph = ph.concat([u]); takenId = u.id; sel = -1; phase = "discard"; log = ""
     }
-    function drawStock() { drawStockIn(); save() }
-    function drawStockIn() {
+    function drawStock() {
         clearHint()
         var s = stock.slice(), c = s.pop(); stock = s; ph = ph.concat([c]); takenId = -1; sel = -1
         stockOnly = false; phase = "discard"; log = ""
     }
-    function pass() { passIn(); save() }
-    function passIn() {
+    function pass() {
         clearHint()
         if (botPassed) { stockOnly = false; botPassed = false; log = root.t("You passed too.") + " "; botTurn(true); return }
         // you are non-dealer and pass: bot may take
@@ -130,8 +116,7 @@ Item {
         if (drawn()) return
         phase = "draw"
     }
-    function discardSel() { discardSelIn(); save() }
-    function discardSelIn() {
+    function discardSel() {
         clearHint()
         if (sel < 0 || sel === takenId) return
         var c = ph.filter(function(x) { return x.id === sel })[0]
@@ -189,7 +174,6 @@ Item {
     }
     Component.onCompleted: {
         try { var o = JSON.parse(sys.readData("ginrummy") || "null")
-            if (o && restoreHand(o)) { wins = o.wins || 0; losses = o.losses || 0; you = o.you || 0; bot = o.bot || 0; hwYou = o.hwYou || 0; hwBot = o.hwBot || 0; return }
             if (o) { wins = o.wins || 0; losses = o.losses || 0; you = o.you || 0; bot = o.bot || 0; hwYou = o.hwYou || 0; hwBot = o.hwBot || 0; handNo = (o.handNo || 1) - 1; dealer = o.dealer || "b"
                      if (you >= 100 || bot >= 100) { you = 0; bot = 0; hwYou = 0; hwBot = 0; handNo = 0 } } } catch (e) {}
         newHand()
@@ -250,7 +234,7 @@ Item {
                       Rectangle { visible: parent.parent.c !== undefined && gr.hintCardId === parent.parent.c.id; anchors.fill: parent; anchors.margins: -8; radius: 16; color: "transparent"; border.width: 6; border.color: "black" } }
                Caps { visible: parent.c !== undefined && parent.c.id === gr.takenId; anchors.top: parent.bottom; anchors.topMargin: 2; anchors.horizontalCenter: parent.horizontalCenter; text: root.t("NEW"); font.pixelSize: root.fs(18); color: root.blue }
                MouseArea { anchors.fill: parent; enabled: gr.phase === "discard" && parent.c !== undefined
-                           onClicked: { gr.sel = gr.sel === parent.c.id ? -1 : parent.c.id; gr.clearHint(); gr.save() } } } }
+                           onClicked: { gr.sel = gr.sel === parent.c.id ? -1 : parent.c.id; gr.clearHint() } } } }
 
     // actions
     Row { x: 24; y: 1030; spacing: 12; visible: gr.phase === "offer" || gr.phase === "draw" || gr.phase === "discard"

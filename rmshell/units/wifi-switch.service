@@ -1,0 +1,12 @@
+[Unit]
+Description=OpenMove Wi-Fi list/switch helper daemon
+After=NetworkManager.service network.target
+
+[Service]
+Type=simple
+ExecStart=/home/root/rmshell/wifi-switch.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=multi-user.target

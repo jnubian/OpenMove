@@ -39,7 +39,7 @@ Item {
     property bool stuck: false
     Timer { id: stuckT; interval: 60; running: true
         onTriggered: sp.stuck = !(sp.done === 8) && ST.spider({ tab: sp.tab, stock: sp.stock, done: sp.done }).stuck }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits, undo: undoStack })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("spider", JSON.stringify({ tab: tab, stock: stock, done: done, moves: moves, suits: suits })) }
     function newGame() { hints = 0;
         var d = []
         for (var k = 0; k < 8; k++) { var su = suits === 1 ? 0 : suits === 2 ? (k % 2 ? 1 : 0) : k % 4; for (var r = 1; r <= 13; r++) d.push({ r: r, s: su }) }
@@ -83,7 +83,7 @@ Item {
         stock = s; tab = tidy(t); moves++; sel = null; save()
     }
     Timer { id: hintT; interval: 3500; onTriggered: sp.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("spider") || "null"); if (o && o.tab) { tab = o.tab; stock = o.stock; done = o.done; moves = o.moves; suits = o.suits || 1 } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Spider"); note: sp.done === 8 ? root.t("SOLVED · %1 MOVES", sp.moves) + sp.hintNote : sp.stuck ? root.t("NO MOVES LEFT") : root.t("%1/8 RUNS · %2 MOVES", sp.done, sp.moves) }
     Item {
@@ -98,7 +98,7 @@ Item {
                 MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.c, -1) }
                 Repeater { model: parent.col
                     Card { readonly property real yy: { var y = 0; for (var k = 0; k < index; k++) y += parent.col[k].up ? parent.step : 16; return y }
-                           y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68; suitBeside: true
+                           y: yy; rank: modelData.r; suit: modelData.s; up: modelData.up; s: 0.68
                            picked: sp.sel !== null && sp.sel.col === parent.c && index >= sp.sel.idx
                            Rectangle { visible: sp.hmCard(parent.parent.c, index); anchors.fill: parent; anchors.margins: -4; radius: 10; color: "transparent"; border.width: 5; border.color: root.accent }
                            MouseArea { anchors.fill: parent; onClicked: sp.tap(parent.parent.c, index) } } }

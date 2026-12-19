@@ -1,6 +1,6 @@
 .pragma library
 // Pure helpers for the offline Maps app: Web Mercator projection, zoom and scale, distances, search ranking,
-// the Mapsforge download listing and bookmarks. No Qt or root references; tests in tests/maps.test.js.
+// pack index checks and bookmarks. No Qt or root references; tests in tests/maps.test.js.
 // Map data is OpenStreetMap, (c) OpenStreetMap contributors, ODbL.
 
 var TILE = 256                       // world size in pixels at zoom 0 is TILE
@@ -138,77 +138,26 @@ function searchPlaces(places, query, limit) {
     return limit ? out.slice(0, limit) : out
 }
 
-// Downloads: ready-made Mapsforge maps from https://download.mapsforge.org/maps/v5/ (data (c) OpenStreetMap contributors, ODbL).
-// The server shows Apache style directory listings; parseListing turns one into entries.
-var MAPS_BASE = "https://download.mapsforge.org/maps/v5/"
-
-// "2.4M" / "346K" / "1.1G" / "-" from an Apache listing (powers of 1024) to bytes; 0 when there is no size.
-function parseSize(text) {
-    var m = /^\s*([0-9]+(?:\.[0-9]+)?)\s*([KMGT]?)\s*$/.exec(String(text || ""))
-    if (!m) return 0
-    var mult = { "": 1, K: 1024, M: 1048576, G: 1073741824, T: 1099511627776 }
-    return Math.round(parseFloat(m[1]) * mult[m[2]])
-}
-// "bosnia-herzegovina.map" -> "Bosnia Herzegovina", "us/" -> "US"
-function regionName(raw) {
-    var base = String(raw || "").replace(/\/$/, "").replace(/\.map$/, "")
-    return base.split(/[-_]/).filter(function (w) { return w !== "" }).map(function (w) {
-        if (w.length <= 2 && /^[a-z]+$/.test(w) && w !== "of" && w !== "de") return w.toUpperCase()
-        return w.charAt(0).toUpperCase() + w.slice(1)
-    }).join(" ")
-}
-// The rows of an Apache directory listing: [{ name, href, dir, bytes, date ("YYYY-MM-DD HH:MM"), title }], by name (a map
-// before the folder of the same name: "france.map", then "france/"). The parent link, sort links and anything that is not a folder or a .map are dropped.
-function parseListing(html) {
+// Pack index: the JSON list published with the releases.
+// Each pack: { id, name, region, bytes, sha256, url, version }. Returns the valid packs only.
+function validPacks(index) {
+    var list = index && index.packs ? index.packs : []
     var out = []
-    var rows = String(html || "").split(/<tr[ >]/i)
-    for (var i = 0; i < rows.length; i++) {
-        var row = rows[i]
-        var h = /<a href="([^"?#]+)"[^>]*>([^<]*)<\/a>/i.exec(row)
-        if (!h) continue
-        var href = h[1]
-        if (href.charAt(0) === "/" || href.indexOf("..") >= 0 || href.indexOf(":") >= 0) continue
-        var dir = /\/$/.test(href)
-        if (!dir && !/^[A-Za-z0-9._+-]+\.map$/.test(href)) continue
-        if (dir && !/^[A-Za-z0-9._+-]+\/$/.test(href)) continue
-        var d = /(\d{4}-\d{2}-\d{2})\s+(\d{2}:\d{2})/.exec(row)
-        var sz = />\s*([0-9.]+[KMGT]?|-)\s*<\/td>\s*<td>(?:&nbsp;|\s)*<\/td>/i.exec(row)
-        var name = href.replace(/\/$/, "")
-        out.push({ name: name, href: href, dir: dir, bytes: dir || !sz ? 0 : parseSize(sz[1]),
-                   date: d ? d[1] + " " + d[2] : "", title: regionName(href) })
+    for (var i = 0; i < list.length; i++) {
+        var p = list[i]
+        if (!p || !p.id || !/^[a-z0-9-]+$/.test(p.id) || !p.url || !/^https:\/\//.test(p.url)) continue
+        if (!(p.bytes > 0)) continue
+        out.push({ id: p.id, name: p.name || p.id, region: p.region || "", bytes: p.bytes, sha256: p.sha256 || "",
+                   url: p.url, version: p.version || "" })
     }
-    out.sort(function (a, b) {
-        var ka = a.name.replace(/\.map$/, ""), kb = b.name.replace(/\.map$/, "")
-        if (ka !== kb) return ka < kb ? -1 : 1
-        return a.dir === b.dir ? 0 : a.dir ? 1 : -1
-    })
     return out
 }
-// "europe/netherlands" is the path of a map below MAPS_BASE (no .map); its folder name on the tablet and pack id.
-function packId(path) { return String(path || "").toLowerCase().replace(/\.map$/, "").replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") }
-// Where a listing or map lives: path "" (the continents), "europe/" (a folder) or "europe/monaco.map".
-function mapsUrl(path) {
-    var p = String(path || "")
-    if (p.indexOf("..") >= 0 || /^\//.test(p) || /[^A-Za-z0-9._+\/-]/.test(p)) return ""
-    return MAPS_BASE + p
-}
-// A download entry from a listing row of folder `dirPath` ("" or "europe/"): { id, name, url, path, bytes, date, region }
-function mapEntry(dirPath, row) {
-    if (!row || row.dir) return null
-    var path = String(dirPath || "") + row.name
-    var url = mapsUrl(path)
-    if (!url) return null
-    return { id: packId(path), name: row.title, url: url, path: path, bytes: row.bytes, date: row.date,
-             region: regionName(String(dirPath || "").replace(/\/$/, "").split("/").pop()) }
-}
-// True when the server has a newer build of an installed map. local: {id, date} from pack.json, remote: {id, date}
-// from the listing ("YYYY-MM-DD HH:MM" or just the day; compared as text; a missing local date counts as old).
+// True when the index offers a newer build of an installed pack. local: {id, date: "YYYY-MM-DD"} from pack.json,
+// remote: {id, version: "YYYY-MM-DD"} from the index. Dates compare as text; a missing date counts as old.
 function hasUpdate(local, remote) {
     if (!local || !remote || local.id !== remote.id) return false
-    var l = String(local.date || ""), r = String(remote.date || remote.version || "")
-    if (r === "") return false
-    if (l.length === 10 || r.length === 10) { l = l.slice(0, 10); r = r.slice(0, 10) }   // day only on one side: compare days
-    return r > l
+    var l = String(local.date || ""), r = String(remote.version || "")
+    return r !== "" && r > l
 }
 // "95 MB", "1.2 GB" for a download size.
 function sizeLabel(bytes) {
@@ -240,6 +189,5 @@ function renameBookmark(list, i, name) {
 if (typeof module !== "undefined") module.exports = { TILE: TILE, MIN_ZOOM: MIN_ZOOM, MAX_ZOOM: MAX_ZOOM, clamp: clamp, clampZoom: clampZoom,
     worldX: worldX, worldY: worldY, lonOfX: lonOfX, latOfY: latOfY, project: project, unproject: unproject, panCenter: panCenter,
     metersPerPixel: metersPerPixel, scaleBar: scaleBar, distanceLabel: distanceLabel, haversine: haversine, bearingName: bearingName,
-    boundsOf: boundsOf, fitView: fitView, fold: fold, searchPlaces: searchPlaces, MAPS_BASE: MAPS_BASE, parseSize: parseSize, regionName: regionName, parseListing: parseListing,
-    packId: packId, mapsUrl: mapsUrl, mapEntry: mapEntry, sizeLabel: sizeLabel, hasUpdate: hasUpdate,
+    boundsOf: boundsOf, fitView: fitView, fold: fold, searchPlaces: searchPlaces, validPacks: validPacks, sizeLabel: sizeLabel, hasUpdate: hasUpdate,
     packForPoint: packForPoint, addBookmark: addBookmark, removeBookmark: removeBookmark, renameBookmark: renameBookmark }

@@ -1,7 +1,6 @@
 import QtQuick
 import "Cards.js" as C
 import "HintsCards.js" as HC
-import "Resume.js" as R
 Item {
     id: hz
     readonly property var names: ["You", "Ada", "Bram", "Cees"]   // t: "You"
@@ -50,17 +49,6 @@ Item {
     function v(c) { return c.r === 1 ? 14 : c.r }
     function pts(c) { return c.s === 1 ? 1 : (c.s === 0 && c.r === 12 ? 13 : 0) }
     function sortHand(h) { return h.slice().sort(function(a, b) { var so = [3, 2, 0, 1]; return so[a.s] - so[b.s] || v(a) - v(b) }) }   // ♣ ♦ ♠ ♥
-    // The game in progress is kept after every move and picked up again when the page opens (a finished game starts fresh).
-    function save() { sys.writeData("hearts", JSON.stringify({ hands: hands, trick: trick, leader: leader, turn: turn, broken: broken, taken: taken, scores: scores, handNo: handNo, phase: phase, passSel: passSel, msg: msg, tricksPlayed: tricksPlayed, hints: hints })) }
-    function restore() {
-        var o = R.parse(sys.readData("hearts"))
-        if (!R.check(o, { hands: "array", trick: "array", leader: "number", turn: "number", broken: "boolean", taken: "array", scores: "array", handNo: "number", phase: "number", passSel: "array", tricksPlayed: "number" })) return false
-        if (o.phase > 2 || o.hands.length !== 4) return false
-        hands = o.hands; trick = o.trick; leader = o.leader; turn = o.turn; broken = o.broken; taken = o.taken; scores = o.scores; handNo = o.handNo
-        phase = o.phase; passSel = o.passSel; msg = o.msg || ""; tricksPlayed = o.tricksPlayed; hints = o.hints || 0
-        if (phase === 1) { if (trick.length === 4) { turn = -1; collect.restart() } else if (turn > 0) bot.restart() }
-        return true
-    }
     function deal() {
         var d = C.deck(1), h = [[], [], [], []]
         for (var i = 0; i < 52; i++) h[i % 4].push(d[i])
@@ -68,7 +56,6 @@ Item {
         phase = passDir[handNo % 4] === 0 ? 1 : 0
         msg = phase === 0 ? "Pick 3 cards to pass " + ["", "left", "across", "right"][passDir[handNo % 4]] : ""
         if (phase === 1) startPlay()
-        save()
     }
     function botPass(h) { return h.slice().sort(function(a, b) { return (pts(b) * 3 + v(b)) - (pts(a) * 3 + v(a)) }).slice(0, 3) }
     function doPass() {
@@ -76,7 +63,7 @@ Item {
         for (var p = 0; p < 4; p++) give.push(p === 0 ? passSel.map(function(i) { return hands[0][i] }) : botPass(hands[p]))
         for (p = 0; p < 4; p++) h[p] = h[p].filter(function(c) { return give[p].indexOf(c) < 0 })
         for (p = 0; p < 4; p++) h[(p + dir) % 4] = h[(p + dir) % 4].concat(give[p])
-        clearHint(); hands = h.map(sortHand); passSel = []; phase = 1; startPlay(); save()
+        clearHint(); hands = h.map(sortHand); passSel = []; phase = 1; startPlay()
     }
     function startPlay() {
         for (var p = 0; p < 4; p++) if (hands[p].some(function(c) { return c.s === 3 && c.r === 2 })) { leader = p; turn = p }
@@ -100,7 +87,6 @@ Item {
         if (c.s === 1) broken = true
         trick = trick.concat([{ p: p, c: c }])
         if (trick.length === 4) { turn = -1; collect.restart() } else { turn = (p + 1) % 4; if (turn !== 0) bot.restart() }
-        save()
     }
     function botMove() {
         var p = turn, opts = legal(p), pick
@@ -124,7 +110,6 @@ Item {
         trick = []; tricksPlayed++; leader = best.p; turn = best.p
         if (tricksPlayed === 13) { endHand(); return }
         if (turn !== 0) bot.restart()
-        save()
     }
     function endHand() {
         var tk = taken.slice(), moon = tk.indexOf(26)
@@ -133,11 +118,10 @@ Item {
         msg = moon >= 0 ? names[moon] + " shot the moon!" : "Hand over · you took " + tk[0]
         handNo++
         if (Math.max.apply(null, sc) >= 100) { var lo = Math.min.apply(null, sc); phase = 3; msg = (sc[0] === lo ? "You win the game!" : names[sc.indexOf(lo)] + " wins the game") } else phase = 2
-        save()
     }
     Timer { id: bot; interval: 650; onTriggered: if (hz.turn > 0) hz.botMove() }
     Timer { id: collect; interval: 1300; onTriggered: hz.endTrick() }
-    Component.onCompleted: { if (!restore()) deal() }
+    Component.onCompleted: deal()
     AppHeader { id: hd; title: root.t("Hearts"); note: root.t("TO 100 · LOWEST WINS") + (hz.phase === 3 && hz.hints > 0 ? " · " + (hz.hints === 1 ? root.t("1 HINT") : root.t("%1 HINTS", hz.hints)) : "") }
     Row { id: board; anchors.top: hd.bottom; anchors.topMargin: 6; spacing: 0
         Repeater { model: 4
@@ -167,7 +151,7 @@ Item {
                    Rectangle { visible: hz.hintCards.indexOf(hz.hands[0][index]) >= 0; anchors.fill: parent; anchors.margins: -7; radius: 16; color: "transparent"; border.width: 6; border.color: "black" }
                    MouseArea { anchors.fill: parent; onClicked: {
                        hz.clearHint()
-                       if (hz.phase === 0) { var s = hz.passSel.slice(), k = s.indexOf(index); if (k >= 0) s.splice(k, 1); else if (s.length < 3) s.push(index); hz.passSel = s; hz.save() }
+                       if (hz.phase === 0) { var s = hz.passSel.slice(), k = s.indexOf(index); if (k >= 0) s.splice(k, 1); else if (s.length < 3) s.push(index); hz.passSel = s }
                        else if (hz.phase === 1 && hz.turn === 0 && handBox.ok.indexOf(hz.hands[0][index]) >= 0) hz.play(0, hz.hands[0][index]) } } } }
     }
     Btn { anchors.bottom: parent.bottom; anchors.left: parent.left; width: 220; label: root.t("Hint"); visible: hz.hintsOn && hz.phase < 2; dim: hz.phase === 1 && hz.turn !== 0; onClicked: hz.showHint() }

@@ -1,7 +1,6 @@
 import QtQuick
 import "HintsLogic.js" as HL
 import "HitoriLib.js" as L
-import "GameSave.js" as GS
 Item {
     id: hw
     property int n: 5
@@ -25,7 +24,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.hitori(hw.n, hw.nums, hw.st, hw.solShade)
-        if (!hintText && h.kind !== "none") { hints++; saveGame() }
+        if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintRefs = h.refs || []; hintText = root.t(h.text)
         // t: "Shaded squares can't touch. Clear one of these"
         // t: "This shaded %1 has to stay white. Clear it"
@@ -48,18 +47,6 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onStChanged: clearHint()
     function save() { sys.writeData("hitori", JSON.stringify(rec)) }
-    // the game in progress, saved after every move (own data name; the stats above stay as they were)
-    function saveGame() {
-        sys.writeData("hitori_game", solved ? "" : JSON.stringify({ n: n, nums: nums, st: st, shade: solShade, hints: hints, el: GS.elapsedSec(Date.now(), startT) }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("hitori_game"), function(o) { return sizes.indexOf(o.n) >= 0 && GS.isArr(o.nums, o.n * o.n)
-            && GS.isArr(o.st, o.n * o.n) && GS.isArr(o.shade, o.n * o.n) })
-        if (!o) return false
-        n = o.n; nums = o.nums; solShade = o.shade; st = o.st; hints = o.hints || 0
-        solved = false; startT = GS.startFor(Date.now(), o.el); clearHint(); refresh()
-        return !solved
-    }
     function secText(s) { return Math.floor(s / 60) + ":" + ("0" + (s % 60)).slice(-2) }
     function shadeArr() { var a = []; for (var i = 0; i < n * n; i++) a.push(st[i] === 1 ? 1 : 0); return a }
     function refresh() {
@@ -95,7 +82,6 @@ Item {
         if (m2.indexOf("A number repeats") === 0 && !shown)
             m2 = L.connected(n, sh) ? "" : "Unshaded cells must join into one group"
         msg = solved ? "Solved in " + secText(Math.round((Date.now() - startT) / 1000)) + "!" : (m2 || "Keep going")
-        saveGame()
     }
     function finish() {
         solved = true
@@ -126,7 +112,7 @@ Item {
     }
     Component.onCompleted: {
         try { rec = JSON.parse(sys.readData("hitori") || "{}") } catch (e) { rec = {} }
-        if (!restoreGame()) newPuzzle()
+        newPuzzle()
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint)
     }
 

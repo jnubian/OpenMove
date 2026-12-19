@@ -11,7 +11,7 @@ Item {
     readonly property var kanjiDay: ["日", "月", "火", "水", "木", "金", "土"]
     readonly property bool wxOk: live.weather.temp !== undefined
     readonly property bool online: sys.network.indexOf("Wi-Fi 1") === 0
-    readonly property real favY: 1228
+    readonly property var hl: root.newsData || []
 
     // ── A: the big clock panel ──
     Panel {
@@ -57,12 +57,12 @@ Item {
         // time, with a pink "ink offset" shadow
         Text {
             anchors.horizontalCenter: parent.horizontalCenter; anchors.horizontalCenterOffset: 9; y: 98 + 9
-            width: 600; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250, true); color: home.pink
+            text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250); color: home.pink
         }
         Text {
             id: bigTime
             anchors.horizontalCenter: parent.horizontalCenter; y: 98
-            width: 600; horizontalAlignment: Text.AlignHCenter; fontSizeMode: Text.HorizontalFit; minimumPixelSize: 50; text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250, true); color: home.ink
+            text: root.clock(root.now); font.family: bang.name; font.pixelSize: root.fs(250); color: home.ink
             style: Text.Outline; styleColor: "white"
         }
         // hanko seal with the date
@@ -139,33 +139,68 @@ Item {
         }
     }
 
-    // ── C: the two information panels picked in Settings > Home screen ──
-    // "models" shows the headlines and "nearby112" the today panel here
-    readonly property string topMode: root.homeTop === "forecast" ? "forecast" : root.homeTop === "notebooks" ? "notebooks" : root.homeTop === "none" ? "" : "headlines"
-    readonly property string botMode: root.homeBottom === "notebooks" ? "notebooks" : root.homeBottom === "none" ? "" : "today"
-    readonly property real infoTop: 778
-    readonly property real infoRoom: favY - 14 - infoTop
-    readonly property real topH: topMode === "" ? 0 : botMode === "" ? infoRoom : Math.round(infoRoom * 0.45)
-    readonly property real botH: botMode === "" ? 0 : topMode === "" ? infoRoom : infoRoom - 16 - topH
-    function openFor(m) { m === "headlines" ? root.go("news") : m === "forecast" ? root.go("weather") : m === "notebooks" ? sys.openNotebooks() : root.go("app:Quotes") }
-    Info { visible: topMode !== ""; mode: topMode; x: 36; y: infoTop; width: 882; height: topH; onOpened: openFor(mode) }
-    Info { visible: botMode !== ""; mode: botMode; x: 36; y: infoTop + (topMode === "" ? 0 : topH + 16); width: 882; height: botH; onOpened: openFor(mode) }
+    // ── C: news in a speech bubble ──
+    Panel {
+        x: 36; y: 778; width: 882; height: 300
+        Tone { x: 6; y: 6; width: 870; height: 288; fx: 870; fy: 0; reach: 300; maxR: 5; step: 14; dot: home.pink }
+        Canvas {                                        // the bubble with its tail
+            id: bubble
+            x: 22; y: 62; width: 680; height: 150
+            renderStrategy: Canvas.Immediate
+            onPaint: {
+                var c = getContext("2d"); c.reset()
+                var w = 650, h = 150, r = 34, sw = 5
+                c.lineWidth = sw; c.strokeStyle = "#111"; c.fillStyle = "white"; c.lineJoin = "round"
+                c.beginPath()
+                c.moveTo(sw + r, sw); c.lineTo(w - r, sw); c.quadraticCurveTo(w, sw, w, sw + r)
+                c.lineTo(w, 60); c.lineTo(w + 26, 100); c.lineTo(w, 112)
+                c.lineTo(w, h - sw - r); c.quadraticCurveTo(w, h - sw, w - r, h - sw)
+                c.lineTo(sw + r, h - sw); c.quadraticCurveTo(sw, h - sw, sw, h - sw - r)
+                c.lineTo(sw, sw + r); c.quadraticCurveTo(sw, sw, sw + r, sw)
+                c.closePath(); c.fill(); c.stroke()
+            }
+        }
+        Text {
+            x: 50; y: 74; width: 590; height: 126; verticalAlignment: Text.AlignVCenter
+            text: home.hl.length ? home.hl[0].title : root.t("No headlines yet. Check back after the next refresh.")
+            wrapMode: Text.WordWrap; maximumLineCount: 3; elide: Text.ElideRight; lineHeight: 0.95
+            font.family: "Noto Sans JP"; font.weight: Font.Black; font.pixelSize: 33; color: home.ink
+        }
+        MouseArea {
+            x: 22; y: 62; width: 680; height: 150; enabled: home.hl.length > 0
+            onClicked: { var m = home.hl[0]; root.openReader(m.title, m.feed, m.summary || "", m.link || "") }
+        }
+        Image { x: 690; y: 74; width: 180; height: 198; source: "mascot.svg"; sourceSize: Qt.size(400, 440) }
+        Column {
+            x: 28; y: 218; spacing: 0
+            Repeater {
+                model: home.hl.slice(1, 3)
+                Item {
+                    width: 640; height: 38
+                    Text { anchors.verticalCenter: parent.verticalCenter; width: parent.width; elide: Text.ElideRight; text: "▶ " + modelData.title
+                           font.family: "Noto Sans JP"; font.weight: Font.Bold; font.pixelSize: 22; color: home.ink }
+                    MouseArea { anchors.fill: parent; anchors.topMargin: -4; anchors.bottomMargin: -4; onClicked: root.openReader(modelData.title, modelData.feed, modelData.summary || "", modelData.link || "") }
+                }
+            }
+        }
+        Tag { jp: "ニュース"; en: root.t("NEWS") }
+    }
 
     // ── D: the nine favourites ──
     Grid {
-        x: 36; y: favY; columns: 3; columnSpacing: 12; rowSpacing: 12
+        x: 36; y: 1092; columns: 3; columnSpacing: 12; rowSpacing: 12
         Repeater {
             model: root.homeApps
             Rectangle {
-                width: 286; height: 100
+                width: 286; height: 130
                 color: (index + Math.floor(index / 3)) % 2 === 0 ? "white" : "#fde9f1"
                 border.width: 6; border.color: home.ink
-                Rectangle { x: 6; y: 6; width: 44; height: 44; color: home.ink
-                    Text { anchors.centerIn: parent; text: index + 1; font.family: bang.name; font.pixelSize: root.fs(32); color: home.pink } }
-                Text { anchors.right: parent.right; anchors.rightMargin: 14; y: 8; text: "▶"; font.pixelSize: root.fs(22); color: home.deep }
-                Text { x: 18; y: 50; width: parent.width - 30; height: 44; verticalAlignment: Text.AlignVCenter
-                       text: root.t(modelData.label); font.family: bang.name; font.pixelSize: root.fs(38); font.letterSpacing: 1; color: home.ink
-                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: 22 }
+                Rectangle { x: 6; y: 6; width: 60; height: 60; color: home.ink
+                    Text { anchors.centerIn: parent; text: index + 1; font.family: bang.name; font.pixelSize: root.fs(40); color: home.pink } }
+                Text { anchors.right: parent.right; anchors.rightMargin: 14; y: 10; text: "▶"; font.pixelSize: root.fs(24); color: home.deep }
+                Text { x: 18; y: 70; width: parent.width - 30; height: 52; verticalAlignment: Text.AlignVCenter
+                       text: root.t(modelData.label); font.family: bang.name; font.pixelSize: root.fs(42); font.letterSpacing: 1; color: home.ink
+                       fontSizeMode: Text.HorizontalFit; minimumPixelSize: 24 }
                 MouseArea { anchors.fill: parent; onClicked: modelData.page === "sleep" ? root.goSleep() : root.go(modelData.page) }
             }
         }
@@ -173,24 +208,24 @@ Item {
 
     // ── E: apps button and front light ──
     Rectangle {
-        x: 36; y: 1568; width: 520; height: 92; color: home.ink; border.width: 6; border.color: home.ink
+        x: 36; y: 1536; width: 520; height: 124; color: home.ink; border.width: 6; border.color: home.ink
         Text { x: 28; anchors.verticalCenter: parent.verticalCenter; text: "アプリ"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: root.fs(40); color: home.pink }
-        Text { x: 168; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: root.t("ALL APPS"); font.family: bang.name; font.pixelSize: root.fs(58); font.letterSpacing: 2; color: "white" }
+        Text { x: 168; anchors.verticalCenter: parent.verticalCenter; anchors.verticalCenterOffset: 4; text: root.t("ALL APPS"); font.family: bang.name; font.pixelSize: root.fs(68); font.letterSpacing: 2; color: "white" }
         Text { anchors.right: parent.right; anchors.rightMargin: 24; anchors.verticalCenter: parent.verticalCenter; text: "▶"; font.pixelSize: root.fs(44); color: home.pink }
         MouseArea { anchors.fill: parent; onClicked: root.go("apps") }
     }
     Panel {
-        x: 570; y: 1568; width: 348; height: 92
+        x: 570; y: 1536; width: 348; height: 124
         visible: sys.light >= 0
-        Text { x: 14; y: 6; text: "ひかり"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: root.fs(20); color: home.deep }
-        Text { x: 84; y: 2; text: root.t("LIGHT"); font.family: bang.name; font.pixelSize: root.fs(26); font.letterSpacing: 2; color: home.ink }
-        Rectangle { x: 14; y: 32; width: 76; height: 50; color: home.ink
-            Text { anchors.centerIn: parent; text: "−"; font.family: root.sans; font.weight: Font.Black; font.pixelSize: root.fs(48); color: "white" }
+        Text { x: 14; y: 8; text: "ひかり"; font.family: home.jp; font.weight: Font.Black; font.pixelSize: root.fs(22); color: home.deep }
+        Text { x: 90; y: 6; text: root.t("LIGHT"); font.family: bang.name; font.pixelSize: root.fs(28); font.letterSpacing: 2; color: home.ink }
+        Rectangle { x: 14; y: 40; width: 76; height: 70; color: home.ink
+            Text { anchors.centerIn: parent; text: "−"; font.family: root.sans; font.weight: Font.Black; font.pixelSize: root.fs(64); color: "white" }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = Math.max(0, Math.round(sys.light / 10) * 10 - 10) } } }
-        Text { x: 100; y: 32; width: 148; height: 50; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
-               text: sys.light; font.family: bang.name; font.pixelSize: root.fs(44); color: home.ink }
-        Rectangle { x: 258; y: 32; width: 76; height: 50; color: home.pink; border.width: 4; border.color: home.ink
-            Text { anchors.centerIn: parent; text: "+"; font.family: bang.name; font.pixelSize: root.fs(44); color: home.ink }
+        Text { x: 100; y: 40; width: 148; height: 70; horizontalAlignment: Text.AlignHCenter; verticalAlignment: Text.AlignVCenter
+               text: sys.light; font.family: bang.name; font.pixelSize: root.fs(56); color: home.ink }
+        Rectangle { x: 258; y: 40; width: 76; height: 70; color: home.pink; border.width: 4; border.color: home.ink
+            Text { anchors.centerIn: parent; text: "+"; font.family: bang.name; font.pixelSize: root.fs(56); color: home.ink }
             MouseArea { anchors.fill: parent; onClicked: { root.touch(); sys.light = Math.min(100, Math.round(sys.light / 10) * 10 + 10) } } }
     }
 }

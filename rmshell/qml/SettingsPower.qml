@@ -13,8 +13,6 @@ Column {
                 note: root.t("Folio cover. Closing it puts the tablet to sleep.") }
     SetToggle { label: root.t("WAKE WHEN THE COVER OPENS"); path: "power.coverWake"; dflt: true
                 note: root.t("Otherwise only the power button wakes it.") }
-    SetToggle { label: root.t("WAKE TO THE HOME SCREEN"); path: "power.wakeHome"; dflt: false
-                note: root.t("Otherwise waking the tablet returns to the app that was open.") }
     SetToggle { label: root.t("STAY ON WHEN PLUGGED IN AND OPEN"); path: "power.awakeCharging"; dflt: false
                 note: root.t("No auto-sleep while charging with the cover open. Closing the cover or pressing power still sleeps it.") }
     SetToggle { label: root.t("FAST CPU"); on: sp.fast

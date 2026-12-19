@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsLogic.js" as HL
-import "GameSave.js" as GS
 Item {
     id: ng
     // original 10×10 pictures ("#" filled)
@@ -31,7 +30,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.nonogram(ng.n, ng.cells, ng.sol)
-        if (!hintText && h.kind !== "none") { hints++; saveGame() }
+        if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintRefs = h.refs || []; hintText = root.t(h.text)
         hintTimer.restart()
     }
@@ -76,28 +75,15 @@ Item {
         puzzle = p; var s = []
         if (p >= 0) { n = 10; pictures[p][1].forEach(function(r) { for (var i = 0; i < 10; i++) s.push(r[i] === "#" ? 1 : 0) }); title = "?" }
         else { n = 12; for (var i = 0; i < n * n; i++) s.push(Math.random() < 0.58 ? 1 : 0); title = "Random" }
-        sol = s; var z = []; for (var k = 0; k < n * n; k++) z.push(0); cells = z; solved = false; hints = 0; clearHint(); saveGame()
+        sol = s; var z = []; for (var k = 0; k < n * n; k++) z.push(0); cells = z; solved = false; hints = 0; clearHint()
     }
-    // the picture in progress (which one, the marks, the cross mode), saved after every move; "" once solved
-    function saveGame() {
-        sys.writeData("nonogram_game", solved ? "" : JSON.stringify({ puzzle: puzzle, n: n, sol: sol, cells: cells, cross: crossMode, hints: hints }))
-    }
-    function restoreGame() {
-        var o = GS.parse(sys.readData("nonogram_game"), function(o) { return GS.isInt(o.puzzle, -1, pictures.length - 1) && (o.n === 10 || o.n === 12)
-            && GS.isArr(o.sol, o.n * o.n) && GS.isArr(o.cells, o.n * o.n) })
-        if (!o) return false
-        puzzle = o.puzzle; n = o.n; sol = o.sol; cells = o.cells; crossMode = !!o.cross; hints = o.hints || 0
-        title = puzzle >= 0 ? "?" : "Random"; solved = false; clearHint()
-        return true
-    }
-    function check() { checkSolved(); saveGame() }
-    function checkSolved() {
+    function check() {
         for (var k = 0; k < n; k++) { if (clues(cells, true, k).join() !== clues(sol, true, k).join() || clues(cells, false, k).join() !== clues(sol, false, k).join()) return }
         solved = true; if (puzzle >= 0) title = pictures[puzzle][0]
         var o = {}; try { o = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} ; o[puzzle] = true; sys.writeData("nonogram", JSON.stringify(o))
     }
     property var doneSet: ({})
-    Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} if (!restoreGame()) load(0); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
+    Component.onCompleted: { try { doneSet = JSON.parse(sys.readData("nonogram") || "{}") } catch (e) {} load(0); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     readonly property real clueW: 190
     readonly property real cell: (858 - clueW) / n
     AppHeader { id: hd; title: root.t("Nonograms"); note: ng.solved ? root.t(ng.title).toUpperCase() + " ✓" + (ng.hints ? " · " + (ng.hints > 1 ? root.t("%1 HINTS", ng.hints) : root.t("1 HINT")) : "") : (ng.puzzle >= 0 ? root.t("PICTURE %1/%2", ng.puzzle + 1, ng.pictures.length) : root.t("RANDOM 12×12")) }
@@ -148,7 +134,7 @@ Item {
     Serif { anchors.top: board.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; font.pixelSize: root.fs(ng.hintText ? 32 : 44); font.weight: Font.DemiBold
             color: ng.solved ? root.green : ng.hintText ? "black" : "#777"; text: ng.solved ? (ng.puzzle >= 0 ? root.t("It's a %1!", root.t(ng.title).toLowerCase()) : root.t("Solved!")) : ng.hintText ? ng.hintText : root.t("Fill cells so every row and column matches its numbers") ; width: 858; horizontalAlignment: Text.AlignHCenter; wrapMode: Text.WordWrap }
     Row { anchors.bottom: parent.bottom; spacing: 10
-        Btn { width: 164; label: ng.crossMode ? root.t("Mode: ×") : root.t("Mode: fill"); filled: ng.crossMode; size: 24; onClicked: { ng.crossMode = !ng.crossMode; ng.saveGame() } }
+        Btn { width: 164; label: ng.crossMode ? root.t("Mode: ×") : root.t("Mode: fill"); filled: ng.crossMode; size: 24; onClicked: ng.crossMode = !ng.crossMode }
         Btn { width: 164; label: root.t("‹ Prev"); size: 24; onClicked: ng.load(ng.puzzle <= 0 ? ng.pictures.length - 1 : ng.puzzle - 1) }
         Btn { width: 164; label: root.t("Next ›"); size: 24; filled: ng.solved; onClicked: ng.load(ng.puzzle < 0 || ng.puzzle >= ng.pictures.length - 1 ? 0 : ng.puzzle + 1) }
         Btn { width: 164; label: root.t("Random"); size: 24; onClicked: ng.load(-1) }

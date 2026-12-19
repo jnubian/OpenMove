@@ -21,13 +21,9 @@ function sortedKey(a) { var k = a.slice(); k.sort(); return k.join("|") }
 // card u goes onto v in an alternating-colour build-down column
 function altOn(u, v) { return isRed(u) !== isRed(v) && rk(v) === rk(u) + 1 }
 
-// search(start, expand, keyOf, o) -> { run(ms), result }: the same search as explore(), but it can be run in slices so
-// a screen stays alive on a slow CPU. run(ms) searches for about ms milliseconds (at least one position) and returns
-// true once finished (run() with no argument searches to the end); then result is { stuck, capped, states, move? }.
-function search(start, expand, keyOf, o) {
+function explore(start, expand, keyOf, o) {
     var maxStates = (o && o.cap) || 4000, maxWork = (o && o.work) || 60000
-    var s = { result: null, run: function() { return true } }
-    if (start.p) { s.result = { stuck: false, capped: false, states: 1 }; return s }
+    if (start.p) return { stuck: false, capped: false, states: 1 }
     var seen = {}, queue = [start], head = 0, work = 0, hit = false, cur = start, best = null, found = null
     seen[keyOf(start)] = true
     // emit(node, mv): mv describes the move that leads to node (see the mv helpers below). The first move of the
@@ -47,23 +43,16 @@ function search(start, expand, keyOf, o) {
         seen[k] = true
         queue.push(n)
     }
-    s.run = function(ms) {
-        var t0 = Date.now()
-        while (!s.result) {
-            if (head >= queue.length) { s.result = { stuck: true, capped: false, states: queue.length }; break }
-            if (queue.length > maxStates || work > maxWork) { s.result = { stuck: false, capped: true, states: queue.length }; break }
-            cur = queue[head]
-            expand(cur, emit)
-            queue[head++] = null
-            if (best) s.result = { stuck: false, capped: false, states: queue.length, move: best }
-            else if (hit) s.result = { stuck: false, capped: false, states: queue.length, move: found }
-            else if (ms !== undefined && Date.now() - t0 >= ms) break
-        }
-        return !!s.result
+    while (head < queue.length) {
+        if (queue.length > maxStates || work > maxWork) return { stuck: false, capped: true, states: queue.length }
+        cur = queue[head]
+        expand(cur, emit)
+        queue[head++] = null
+        if (best) return { stuck: false, capped: false, states: queue.length, move: best }
+        if (hit) return { stuck: false, capped: false, states: queue.length, move: found }
     }
-    return s
+    return { stuck: true, capped: false, states: queue.length }
 }
-function explore(start, expand, keyOf, o) { var s = search(start, expand, keyOf, o); s.run(); return s.result }
 // Move descriptors (for hints): from {k:"tab",c,i}|{k:"waste"}|{k:"res"}|{k:"stock"}|{k:"cell",v}|{k:"found",f};
 // to {k:"tab",c}|{k:"found",f}|{k:"cell"}|null; card = lead card id; onto = id of the card it lands on (-1 = empty
 // column); flip = turns up a face-down card; pr = preference (0 foundation/completed run, 1 reveal, 2 other, 3 draw).
@@ -432,11 +421,10 @@ function fortyThieves(g, o) {
 // ---------------------------------------------------------------------------------------------------------------
 // Baker's Dozen. game {tab, found (by suit)}. Only top cards move, onto a pile whose top is one rank higher (any
 // suit; never onto an empty pile). Progress: a card reaches a foundation.
-// The search plan of a game of columns and four suit foundations where only the top card moves, onto a card one rank
-// higher of any suit (Baker's Dozen; Beleaguered Castle and Streets and Alleys, which also allow empty columns).
-// tb: columns of card ints, fd: how many cards each suit foundation holds. Progress: a card reaches a foundation.
-function foundPlan(tb, fd, emptyOk) {
-    var total = sum(fd), F0 = total
+function bakersDozen(g, o) {
+    var tb = g.tab.map(encAll), fd = g.found.map(function(f) { return f.length }), total = sum(fd)
+    if (total >= 52) return { stuck: false, capped: false, states: 0 }
+    var F0 = total
     function node(t, f, tot) { return { tb: t, fd: f, total: tot, p: tot > F0 } }
     function expand(s, emit) {
         var t = s.tb
@@ -446,79 +434,14 @@ function foundPlan(tb, fd, emptyOk) {
             var top = col[L - 1], ts = su(top)
             if (s.fd[ts] === rk(top) - 1) { var t1 = t.slice(), f1 = s.fd.slice(); t1[c] = col.slice(0, -1); f1[ts]++; emit(node(t1, f1, s.total + 1), mvFound({ k: "tab", c: c, i: L - 1 }, ts, top)) }
             for (var d = 0; d < t.length; d++) {
-                if (d === c) continue
-                if (!t[d].length) { if (!emptyOk || L === 1 || firstEmpty(t, d)) continue }      // a lone card gains nothing from an empty column
-                else if (rk(t[d][t[d].length - 1]) !== rk(top) + 1) continue
+                if (d === c || !t[d].length || rk(t[d][t[d].length - 1]) !== rk(top) + 1) continue
                 var t2 = t.slice(); t2[c] = col.slice(0, -1); t2[d] = t[d].concat([top])
                 emit(node(t2, s.fd, s.total), mvTab(c, L - 1, d, top, last(t[d]), false, 2))
             }
         }
     }
-    return { start: node(tb, fd, total), expand: expand, keyOf: function(s) { return tabKey(s.tb) + "#" + s.fd.join(",") } }
+    return explore(node(tb, fd, total), expand, function(s) { return tabKey(s.tb) + "#" + s.fd.join(",") }, o)
 }
-var FINISHED = { result: { stuck: false, capped: false, states: 0 }, run: function() { return true } }
-function bakersDozen(g, o) {
-    var tb = g.tab.map(encAll), fd = g.found.map(function(f) { return f.length })
-    if (sum(fd) >= 52) return FINISHED.result
-    var p = foundPlan(tb, fd, false)
-    return explore(p.start, p.expand, p.keyOf, o)
-}
-// Beleaguered Castle / Streets and Alleys. game {tab: columns of card ints (suit * 13 + rank - 1), found: cards per suit}.
-function castleSearch(g, o) {
-    if (sum(g.found) >= 52) return FINISHED
-    var p = foundPlan(g.tab, g.found, true)
-    return search(p.start, p.expand, p.keyOf, o || { cap: 6000, work: 1e6 })
-}
-function castle(g, o) { var s = castleSearch(g, o); s.run(); return s.result }
-
-// Scorpion. game {tab: 7 columns of card ints (+64 face down), res: the reserve (3 cards, or none once dealt)}.
-// Any face-up card with everything on it goes onto the next higher card of its suit; only a King goes into an empty
-// column (and not one already at the bottom). Progress: a face-down card turns up or more cards sit on the next higher
-// card of their suit. Dealing the reserve (one card on each of the first three columns) is the move {deal: true}.
-function scorpionPairs(tb) {
-    var n = 0
-    for (var c = 0; c < tb.length; c++) for (var i = 1; i < tb[c].length; i++) {
-        var u = tb[c][i - 1], v = tb[c][i]
-        if (u < 64 && v < 64 && su(u) === su(v) && rk(u) === rk(v) + 1) n++
-    }
-    return n
-}
-function scorpionDown(tb) {
-    var n = 0
-    for (var c = 0; c < tb.length; c++) for (var i = 0; i < tb[c].length; i++) if (tb[c][i] >= 64) n++
-    return n
-}
-function scorpionSearch(g, o) {
-    var D0 = scorpionDown(g.tab), P0 = scorpionPairs(g.tab)
-    function node(t, r) { return { tb: t, res: r, p: scorpionDown(t) < D0 || scorpionPairs(t) > P0 } }
-    function expand(s, emit) {
-        var t = s.tb
-        for (var a = 0; a < t.length; a++) {
-            var col = t[a], i = 0
-            while (i < col.length && col[i] >= 64) i++
-            for (; i < col.length; i++) for (var b = 0; b < t.length; b++) {
-                if (b === a) continue
-                var tg = t[b].length ? last(t[b]) : -1
-                if (tg < 0 ? !(rk(col[i]) === 13 && i > 0) : !(su(tg) === su(col[i]) && rk(tg) === rk(col[i]) + 1)) continue
-                var cu = cut(col, col.length - i), t2 = t.slice()
-                t2[a] = cu.col; t2[b] = t[b].concat(col.slice(i))
-                emit(node(t2, s.res), mvTab(a, i, b, col[i], tg < 0 ? undefined : tg, cu.flip))
-            }
-        }
-        if (s.res.length) {
-            var t3 = t.slice()
-            for (var k = 0; k < s.res.length; k++) t3[k] = t3[k].concat([s.res[k]])
-            emit(node(t3, []), { deal: true, reserve: true, from: { k: "res" }, to: null, card: -1, onto: -1, flip: false, pr: 3 })
-        }
-    }
-    function keyOf(s) {
-        var k = s.tb.map(function(c) { return c.join(",") })
-        if (!s.res.length) k.sort()           // the columns are interchangeable once nothing is left to deal
-        return k.join("|") + (s.res.length ? "#r" : "")
-    }
-    return search(node(g.tab, g.res), expand, keyOf, o || { cap: 5000, work: 1e6 })
-}
-function scorpion(g, o) { var s = scorpionSearch(g, o); s.run(); return s.result }
 
 // ---------------------------------------------------------------------------------------------------------------
 // Hints. hint(game, g, o) -> { mv, text }: mv is the move to make (a descriptor, see above) or null when there is
@@ -528,7 +451,7 @@ var RANKS = ["A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"], 
 function cardName(id) { return RANKS[rk(id) - 1] + SUITS[su(id)] }
 function describe(mv) {
     if (!mv) return ""
-    if (mv.deal) return mv.reserve ? "Deal the reserve" : "Deal a new row from the stock"
+    if (mv.deal) return "Deal a new row from the stock"
     if (mv.draw) return mv.then && mv.then.card >= 0 ? "Turn over the stock: then the " + cardName(mv.then.card) + " can be played" : "Draw from the stock"
     var t = "Move the " + cardName(mv.card)
     if (mv.from.k === "waste") t += " from the waste"
@@ -560,4 +483,4 @@ function hint(game, g, o) {
     return { mv: null, text: r.stuck ? STUCK : NONE }
 }
 
-if (typeof module !== "undefined") module.exports = { klondike: klondike, spider: spider, freecell: freecell, yukon: yukon, canfield: canfield, fortyThieves: fortyThieves, bakersDozen: bakersDozen, castle: castle, castleSearch: castleSearch, scorpion: scorpion, scorpionSearch: scorpionSearch, search: search, explore: explore, rk: rk, su: su, encUp: encUp, cycle: cycle, hint: hint, describe: describe, cardName: cardName }
+if (typeof module !== "undefined") module.exports = { klondike: klondike, spider: spider, freecell: freecell, yukon: yukon, canfield: canfield, fortyThieves: fortyThieves, bakersDozen: bakersDozen, explore: explore, cycle: cycle, hint: hint, describe: describe, cardName: cardName }

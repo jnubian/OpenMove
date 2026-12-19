@@ -1,5 +1,5 @@
 .pragma library
-// Decks, Leitner logic and quiz questions for the Flashcards app.
+// Decks and Leitner logic for the Flashcards app.
 var EN_NL = "house=huis;water=water;bread=brood;cheese=kaas;milk=melk;apple=appel;book=boek;table=tafel;chair=stoel;door=deur;window=raam;car=auto;bicycle=fiets;train=trein;boat=boot;tree=boom;flower=bloem;sun=zon;moon=maan;star=ster;rain=regen;snow=sneeuw;wind=wind;cloud=wolk;sea=zee;river=rivier;mountain=berg;forest=bos;street=straat;city=stad;village=dorp;school=school;teacher=leraar;friend=vriend;family=familie;mother=moeder;father=vader;brother=broer;sister=zus;child=kind;man=man;woman=vrouw;boy=jongen;girl=meisje;dog=hond;cat=kat;horse=paard;cow=koe;pig=varken;bird=vogel;fish=vis;mouse=muis;egg=ei;butter=boter;meat=vlees;soup=soep;coffee=koffie;tea=thee;beer=bier;wine=wijn;sugar=suiker;salt=zout;potato=aardappel;tomato=tomaat;onion=ui;carrot=wortel;cake=taart;breakfast=ontbijt;dinner=avondeten;day=dag;night=nacht;morning=ochtend;evening=avond;week=week;month=maand;year=jaar;today=vandaag;tomorrow=morgen;yesterday=gisteren;time=tijd;hour=uur;minute=minuut;money=geld;work=werk;hand=hand;head=hoofd;eye=oog;ear=oor;nose=neus;mouth=mond;heart=hart;foot=voet;arm=arm;leg=been;hair=haar;face=gezicht;to go=gaan;to come=komen;to eat=eten;to drink=drinken;to sleep=slapen;to read=lezen;to write=schrijven;to speak=spreken;to walk=lopen;to run=rennen;to see=zien;to hear=horen;to buy=kopen;to give=geven;to take=nemen;to know=weten;to help=helpen;to want=willen;to live=wonen;to open=openen;to close=sluiten;to ask=vragen;to think=denken;to play=spelen;to swim=zwemmen;to sit=zitten;to stand=staan;to laugh=lachen;big=groot;small=klein;good=goed;bad=slecht;new=nieuw;old=oud;hot=heet;cold=koud;happy=blij;sad=verdrietig;fast=snel;slow=langzaam;beautiful=mooi;difficult=moeilijk;easy=makkelijk;red=rood;blue=blauw;green=groen;yellow=geel;black=zwart;white=wit;please=alstublieft;hello=hallo;goodbye=tot ziens;yes=ja;no=nee"
 
 var CAPS = "France=Paris;Germany=Berlin;Italy=Rome;Spain=Madrid;Portugal=Lisbon;Netherlands=Amsterdam;Belgium=Brussels;Switzerland=Bern;Austria=Vienna;Poland=Warsaw;Czechia=Prague;Hungary=Budapest;Greece=Athens;Sweden=Stockholm;Norway=Oslo;Denmark=Copenhagen;Finland=Helsinki;Iceland=Reykjavik;Ireland=Dublin;United Kingdom=London;Russia=Moscow;Ukraine=Kyiv;Romania=Bucharest;Bulgaria=Sofia;Serbia=Belgrade;Croatia=Zagreb;Turkey=Ankara;Egypt=Cairo;Morocco=Rabat;Algeria=Algiers;Tunisia=Tunis;Nigeria=Abuja;Ghana=Accra;Kenya=Nairobi;Ethiopia=Addis Ababa;Uganda=Kampala;South Africa=Pretoria;Senegal=Dakar;Angola=Luanda;Zimbabwe=Harare;Zambia=Lusaka;Mozambique=Maputo;Madagascar=Antananarivo;Sudan=Khartoum;Somalia=Mogadishu;Cameroon=Yaoundé;Canada=Ottawa;United States=Washington, D.C.;Mexico=Mexico City;Cuba=Havana;Jamaica=Kingston;Guatemala=Guatemala City;Panama=Panama City;Costa Rica=San José;Colombia=Bogotá;Venezuela=Caracas;Peru=Lima;Ecuador=Quito;Chile=Santiago;Argentina=Buenos Aires;Uruguay=Montevideo;Paraguay=Asunción;Brazil=Brasília;China=Beijing;Japan=Tokyo;South Korea=Seoul;North Korea=Pyongyang;Mongolia=Ulaanbaatar;India=New Delhi;Pakistan=Islamabad;Bangladesh=Dhaka;Nepal=Kathmandu;Afghanistan=Kabul;Iran=Tehran;Iraq=Baghdad;Saudi Arabia=Riyadh;Israel=Jerusalem;Jordan=Amman;Lebanon=Beirut;Syria=Damascus;Thailand=Bangkok;Vietnam=Hanoi;Laos=Vientiane;Cambodia=Phnom Penh;Myanmar=Naypyidaw;Malaysia=Kuala Lumpur;Indonesia=Jakarta;Philippines=Manila;Australia=Canberra;New Zealand=Wellington;Kazakhstan=Astana;Georgia=Tbilisi;Armenia=Yerevan;Slovakia=Bratislava;Slovenia=Ljubljana;Estonia=Tallinn;Latvia=Riga;Lithuania=Vilnius;Albania=Tirana;Malta=Valletta;Cyprus=Nicosia"
@@ -49,43 +49,3 @@ function grade(e, ok, day) {
 }
 
 function dayNumber(d) { return Math.floor(Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) / 86400000) }
-
-// ---------- quiz (multiple choice) ----------
-function shuffle(a, rnd) {
-    var r = a.slice()
-    for (var i = r.length - 1; i > 0; i--) { var j = Math.floor(rnd() * (i + 1)), t = r[i]; r[i] = r[j]; r[j] = t }
-    return r
-}
-// One question: {k, q, opts, ans, x}. A card with wrong answers (w) is a written question: its own choices, shuffled.
-// A plain card shows its front (or its back when flipped) with the right answer plus 3 others taken from `pool` first
-// (the same set), then from `all`; never the same text twice.
-function quizItem(card, pool, all, flipped, rnd) {
-    var right, wrong = [], seen = {}
-    if (card.w && card.w.length) {           // a written question: its own answers, repeats dropped (older saves may have them)
-        right = card.b; seen[right.toLowerCase()] = true
-        card.w.forEach(function (w) { var key = String(w).toLowerCase(); if (wrong.length < 5 && !seen[key]) { seen[key] = true; wrong.push(String(w)) } })
-    }
-    else {
-        right = flipped ? card.f : card.b
-        seen[right.toLowerCase()] = true
-        var take = function (list) {
-            var cand = shuffle(list, rnd)
-            for (var i = 0; i < cand.length && wrong.length < 3; i++) {
-                var c = cand[i]; if (c.k === card.k || (c.w && c.w.length)) continue     // written questions are not answers to other cards
-                var t = flipped ? c.f : c.b, key = t.toLowerCase()
-                if (seen[key]) continue
-                seen[key] = true; wrong.push(t)
-            }
-        }
-        take(pool); if (wrong.length < 3) take(all)
-    }
-    if (!wrong.length) return null
-    var opts = shuffle([right].concat(wrong), rnd)
-    return { k: card.k, q: card.w && card.w.length ? card.f : (flipped ? card.b : card.f), opts: opts, ans: opts.indexOf(right), x: card.x || "" }
-}
-function quizSet(cards, pool, all, n, flipped, rnd) {
-    var out = [], c = shuffle(cards, rnd)
-    for (var i = 0; i < c.length && out.length < n; i++) { var it = quizItem(c[i], pool, all, flipped, rnd); if (it) out.push(it) }
-    return out
-}
-if (typeof module !== "undefined") module.exports = { ENNL: ENNL, CAPITALS: CAPITALS, queue: queue, counts: counts, grade: grade, shuffle: shuffle, quizItem: quizItem, quizSet: quizSet }

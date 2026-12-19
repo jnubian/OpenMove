@@ -12,19 +12,8 @@ Item {
     property int passed: 0               // face to face: 1 or 2 = that side had no move and passed
     readonly property var wts: [100, -20, 10, 5, 5, 10, -20, 100, -20, -50, -2, -2, -2, -2, -50, -20, 10, -2, 1, 1, 1, 1, -2, 10, 5, -2, 1, 0, 0, 1, -2, 5,
                               5, -2, 1, 0, 0, 1, -2, 5, 10, -2, 1, 1, 1, 1, -2, 10, -20, -50, -2, -2, -2, -2, -50, -20, 100, -20, 10, 5, 5, 10, -20, 100]
-    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; passed = 0; ai.stop(); thinking = false; clearHint(); if (loaded) saveGame() }
-    property bool loaded: false
+    function reset() { var z = []; for (var i = 0; i < 64; i++) z.push(0); z[27] = z[36] = 2; z[28] = z[35] = 1; b = z; turn = 1; over = false; hints = 0; passed = 0; ai.stop(); thinking = false; clearHint() }
     function toggleFtf() { ftf = !ftf; reset() }
-    function saveGame() { sys.writeData("reversi", JSON.stringify(over ? { ftf: ftf } : { b: b, turn: turn, ftf: ftf, passed: passed })) }
-    function loadGame() {
-        try {
-            var d = JSON.parse(sys.readData("reversi") || "null"); if (!d) return
-            ftf = d.ftf === true
-            if (!Array.isArray(d.b) || d.b.length !== 64) { reset(); return }
-            b = d.b; turn = d.turn === 2 ? 2 : 1; passed = d.passed || 0; over = false; thinking = false
-            if (!ftf && turn === 2) { thinking = true; ai.start() }
-        } catch (e) {}
-    }
     function flips(g, i, p) {
         if (g[i]) return []
         var out = [], r = Math.floor(i / 8), c = i % 8, o = 3 - p
@@ -57,15 +46,15 @@ Item {
             var me = turn
             b = apply(b, i, me); turn = 3 - me; passed = 0
             if (!moves(b, turn).length) { if (moves(b, me).length) { turn = me; passed = 3 - me } else over = true }
-            saveGame(); return
+            return
         }
-        if (over || turn !== 1 || thinking || !flips(b, i, 1).length) return; b = apply(b, i, 1); turn = 2; after(); saveGame()
+        if (over || turn !== 1 || thinking || !flips(b, i, 1).length) return; b = apply(b, i, 1); turn = 2; after()
     }
     Timer { id: ai; interval: 400; onTriggered: {
         var ms = rv.moves(rv.b, 2), best = ms[0], bv = -1e9
         for (var k = 0; k < ms.length; k++) { var v = rv.mini(rv.apply(rv.b, ms[k], 2), 3, -1e9, 1e9, 1) + Math.random(); if (v > bv) { bv = v; best = ms[k] } }
-        rv.thinking = false; if (best !== undefined) rv.b = rv.apply(rv.b, best, 2); rv.turn = 1; rv.after(); rv.saveGame() } }
-    Component.onCompleted: { reset(); loadGame(); loaded = true; if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
+        rv.thinking = false; if (best !== undefined) rv.b = rv.apply(rv.b, best, 2); rv.turn = 1; rv.after() } }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }       // screenshot hook
     readonly property var legalNow: !thinking && !over && (ftf || turn === 1) ? moves(b, turn) : []
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     property int hints: 0

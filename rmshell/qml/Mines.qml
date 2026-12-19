@@ -1,6 +1,5 @@
 import QtQuick
 import "HintsLogic.js" as HL
-import "GameSave.js" as GS
 Item {
     id: mn
     readonly property int cols: 9
@@ -28,7 +27,7 @@ Item {
     function clearHint() { hintCells = []; hintRefs = []; hintText = ""; hintTimer.stop() }
     function showHint() {
         var h = HL.mines({ cols: mn.cols, rows: mn.rows, count: mn.count, open: mn.open, flag: mn.flag, mine: mn.mine, game: mn.game })
-        if (!hintText && h.kind !== "none") { hints++; saveGame() }
+        if (!hintText && h.kind !== "none") hints++
         hintCells = h.cells; hintRefs = h.refs || []; hintText = h.text
         hintTimer.restart()
     }
@@ -36,23 +35,11 @@ Item {
     readonly property bool hintOn: root.setting("games.hints", true) !== false
     onOpenChanged: clearHint()
     onFlagChanged: clearHint()
-    // the board in progress, saved after every tap; "" once won or lost
-    function saveGame() {
-        sys.writeData("mines_game", game === 1 ? JSON.stringify({ mine: mine, open: open, flag: flag, hints: hints, flagMode: flagMode, el: GS.elapsedSec(Date.now(), started) }) : "")
-    }
-    function restoreGame() {
-        var k = rows * cols
-        var o = GS.parse(sys.readData("mines_game"), function(o) { return GS.isArr(o.mine, k) && GS.isArr(o.open, k) && GS.isArr(o.flag, k) })
-        if (!o) return false
-        mine = o.mine; open = o.open; flag = o.flag; hints = o.hints || 0; flagMode = !!o.flagMode
-        game = 1; started = GS.startFor(Date.now(), o.el); secs = o.el || 0; clearHint()
-        return true
-    }
     function nb(i) { var r = Math.floor(i / cols), c = i % cols, out = []
         for (var dr = -1; dr <= 1; dr++) for (var dc = -1; dc <= 1; dc++) { if (!dr && !dc) continue; var rr = r + dr, cc = c + dc
             if (rr >= 0 && rr < rows && cc >= 0 && cc < cols) out.push(rr * cols + cc) } return out }
     function near(i) { var n = 0, a = nb(i); for (var k = 0; k < a.length; k++) if (mine[a[k]]) n++; return n }
-    function reset() { sys.writeData("mines_game", ""); var z = []; for (var i = 0; i < rows * cols; i++) z.push(false); mine = z.slice(); open = z.slice(); flag = z.slice(); game = 0; secs = 0; hints = 0; clearHint() }
+    function reset() { var z = []; for (var i = 0; i < rows * cols; i++) z.push(false); mine = z.slice(); open = z.slice(); flag = z.slice(); game = 0; secs = 0; hints = 0; clearHint() }
     function plant(safe) {                 // first tap is never a mine
         var m = mine.slice(), avoid = nb(safe).concat([safe]), placed = 0
         while (placed < count) { var p = Math.floor(Math.random() * rows * cols); if (!m[p] && avoid.indexOf(p) < 0) { m[p] = true; placed++ } }
@@ -60,19 +47,18 @@ Item {
     }
     function tap(i) {
         if (game >= 2) return
-        if (flagMode) { if (!open[i]) { var f = flag.slice(); f[i] = !f[i]; flag = f; saveGame() } return }
+        if (flagMode) { if (!open[i]) { var f = flag.slice(); f[i] = !f[i]; flag = f } return }
         if (flag[i] || open[i]) return
         if (game === 0) plant(i)
-        if (mine[i]) { var o = open.slice(); for (var j = 0; j < o.length; j++) if (mine[j]) o[j] = true; open = o; game = 2; saveGame(); return }
+        if (mine[i]) { var o = open.slice(); for (var j = 0; j < o.length; j++) if (mine[j]) o[j] = true; open = o; game = 2; return }
         var op = open.slice(), stack = [i]
         while (stack.length) { var x = stack.pop(); if (op[x]) continue; op[x] = true
             if (near(x) === 0) { var a = nb(x); for (var k = 0; k < a.length; k++) if (!op[a[k]] && !mine[a[k]]) stack.push(a[k]) } }
         open = op
         var closed = 0; for (var q = 0; q < op.length; q++) if (!op[q]) closed++
         if (closed === count) { game = 3; secs = Math.floor((Date.now() - started) / 1000) }
-        saveGame()
     }
-    Component.onCompleted: { if (!restoreGame()) reset(); if (startPage.indexOf("#hint") >= 0) { tap(Math.floor(rows / 2) * cols + Math.floor(cols / 2)); Qt.callLater(showHint) } }
+    Component.onCompleted: { reset(); if (startPage.indexOf("#hint") >= 0) { tap(Math.floor(rows / 2) * cols + Math.floor(cols / 2)); Qt.callLater(showHint) } }
     Timer { interval: 1000; repeat: true; running: mn.game === 1 && root.setting("games.liveTimer", true) !== false; onTriggered: mn.secs = Math.floor((Date.now() - mn.started) / 1000) }
     AppHeader { id: hd; title: root.t("Mines")
                 note: mn.game === 2 ? root.t("BOOM") : mn.game === 3 ? root.t("CLEARED IN %1 S", mn.secs) + (mn.hints ? " · " + (mn.hints > 1 ? root.t("%1 HINTS", mn.hints) : root.t("1 HINT")) : "") : root.t("%1 LEFT", mn.count - mn.flag.filter(function(f) { return f }).length) + (root.setting("games.liveTimer", true) !== false ? " · " + root.t("%1 S", mn.secs) : "") }
@@ -103,7 +89,7 @@ Item {
     }
     Row {
         anchors.bottom: parent.bottom; spacing: 24
-        Btn { width: 270; label: mn.flagMode ? root.t("Mode: flag") : root.t("Mode: dig"); filled: mn.flagMode; onClicked: { mn.flagMode = !mn.flagMode; mn.saveGame() } }
+        Btn { width: 270; label: mn.flagMode ? root.t("Mode: flag") : root.t("Mode: dig"); filled: mn.flagMode; onClicked: mn.flagMode = !mn.flagMode }
         Btn { width: 270; label: root.t("New game"); onClicked: mn.reset() }
         Btn { width: 270; label: root.t("Hint"); visible: mn.hintOn && mn.game < 2; onClicked: mn.showHint() }
     }

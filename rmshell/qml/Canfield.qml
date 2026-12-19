@@ -45,7 +45,7 @@ Item {
     readonly property var rankNames: ["", "A", "2", "3", "4", "5", "6", "7", "8", "9", "10", "J", "Q", "K"]
     function st() { return { res: res, stock: stock, waste: waste, found: found, tab: tab, base: base } }
     function isWon() { return CF.won(st()) }
-    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins, undo: undoStack })) }
+    function save() { clearHm(); stuck = false; stuckT.restart(); sys.writeData("canfield", JSON.stringify({ res: res, stock: stock, waste: waste, found: found, tab: tab, base: base, moves: moves, best: best, wins: wins })) }
     function newGame() { hints = 0; var g = CF.deal(C.deck(1)); res = g.res; stock = g.stock; waste = g.waste; found = g.found; tab = g.tab; base = g.base; sel = null; undoStack = []; moves = 0; save() }
     function say(t) { hint = t; hintT.restart() }
     function commit(g, counts) {
@@ -102,7 +102,7 @@ Item {
         if (g) commit(g, false)
     }
     Timer { id: hintT; interval: 3500; onTriggered: cf.hint = "" }
-    Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0; undoStack = o.undo || [] } else newGame() } catch (e) { newGame() }
+    Component.onCompleted: { try { var o = JSON.parse(sys.readData("canfield") || "null"); if (o && o.tab) { res = o.res; stock = o.stock; waste = o.waste; found = o.found; tab = o.tab; base = o.base; moves = o.moves; best = o.best || 0; wins = o.wins || 0 } else newGame() } catch (e) { newGame() }
         if (startPage.indexOf("#hint") >= 0) Qt.callLater(showHint) }
     AppHeader { id: hd; title: root.t("Canfield"); note: cf.isWon() ? root.t("SOLVED IN %1", cf.moves) + cf.hintNote : cf.stuck ? root.t("NO MOVES LEFT") : root.t("%1 MOVES · BEST %2", cf.moves, cf.best || "-") }
     // top row: reserve, stock, waste, gap, four foundations

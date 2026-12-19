@@ -1,6 +1,5 @@
 import QtQuick
 import "Euchre.js" as E
-import "Resume.js" as R
 Item {
     id: eu
     width: 858; height: 1600
@@ -38,20 +37,7 @@ Item {
     function seatLine(p) {
         return root.t(names[p]).toUpperCase() + (p === dealer ? " · " + root.t("DEALER") : "") + (sitOut === p ? " · " + root.t("SITTING OUT") : "") + (maker === p && sitOut !== p ? " · " + root.t("CALLED") : "")
     }
-    function save() { sys.writeData("euchre", JSON.stringify({ scores: scores, handNo: handNo, wins: wins, losses: losses,
-        hand: { hands: hands, upcard: upcard, trump: trump, maker: maker, alone: alone, sitOut: sitOut, dealer: dealer, phase: phase, bidSeat: bidSeat, asked: asked, myAlone: myAlone, trick: trick, leader: leader, turn: turn, tricks: tricks, msg: msg } })) }
-    // A hand in progress is picked up again where it was left (bidding, trump, trick, whose turn).
-    function restoreHand(o) {
-        var h = o && o.hand
-        if (!R.check(h, { hands: "array", upcard: "object", trump: "number", maker: "number", alone: "boolean", sitOut: "number", dealer: "number", phase: "number", bidSeat: "number", asked: "number", myAlone: "boolean", trick: "array", leader: "number", turn: "number", tricks: "array" })) return false
-        if (h.phase > 4 || h.hands.length !== 4) return false
-        collect.stop(); bot.stop(); botT.stop()
-        hands = h.hands; upcard = h.upcard; trump = h.trump; maker = h.maker; alone = h.alone; sitOut = h.sitOut; dealer = h.dealer; phase = h.phase; bidSeat = h.bidSeat; asked = h.asked
-        myAlone = h.myAlone; trick = h.trick; leader = h.leader; turn = h.turn; tricks = h.tricks; msg = h.msg || ""
-        if (phase <= 1 && bidSeat !== 0) botT.restart()
-        else if (phase === 3) { if (trick.length === (sitOut >= 0 ? 3 : 4)) { turn = -1; collect.restart() } else if (turn > 0) bot.restart() }
-        return true
-    }
+    function save() { sys.writeData("euchre", JSON.stringify({ scores: scores, handNo: handNo, wins: wins, losses: losses })) }
     function deal() {
         var d = E.deck(), h = [[], [], [], []]
         for (var i = 0; i < 20; i++) h[i % 4].push(d[i])
@@ -61,12 +47,10 @@ Item {
         trick = []; tricks = [0, 0]; phase = 0; asked = 0; bidSeat = (dealer + 1) % 4
         msg = root.t("Turned up: %1.", cardName(upcard)) + " " + (bidSeat === 0 ? root.t("Order it up to make %1 trump, or pass.", root.t(suitNames[upcard.s]).toLowerCase()) : root.t("%1 is deciding…", names[bidSeat]))
         if (bidSeat !== 0) botT.restart()
-        save()
     }
     function nextHand() { handNo++; dealer = handNo % 4; deal(); save() }
     function newGame() { scores = [0, 0]; handNo = 0; dealer = 0; deal(); save() }
-    function passBid(p) { passBidIn(p); save() }
-    function passBidIn(p) {
+    function passBid(p) {
         asked++
         var said = act(p, root.t("You pass."), root.t("%1 passes.", names[p]))
         if (phase === 0) {
@@ -79,8 +63,7 @@ Item {
         msg = said + " " + (bidSeat === 0 ? (phase === 1 && dealer === 0 && asked === 3 ? root.t("Your turn. You are the dealer, so you must name a suit.") : root.t("Your turn.")) : root.t("%1 is deciding…", names[bidSeat]))
         if (bidSeat !== 0) botT.restart()
     }
-    function orderUp(p, goAlone) { orderUpIn(p, goAlone); save() }
-    function orderUpIn(p, goAlone) {
+    function orderUp(p, goAlone) {
         trump = upcard.s; maker = p; alone = goAlone
         var h = hands.slice()
         h[dealer] = h[dealer].concat([upcard])          // the dealer always picks up the turned card
@@ -94,16 +77,14 @@ Item {
             startPlay()
         }
     }
-    function discard(c) { discardIn(c); save() }
-    function discardIn(c) {
+    function discard(c) {
         msg = root.t("You threw away the %1.", cardName(c))
         var h = hands.slice()
         h[0] = h[0].filter(function(x) { return x !== c })
         hands = h
         startPlay()
     }
-    function callSuit(p, s, goAlone) { callSuitIn(p, s, goAlone); save() }
-    function callSuitIn(p, s, goAlone) {
+    function callSuit(p, s, goAlone) {
         trump = s; maker = p; alone = goAlone
         var sn = root.t(suitNames[s])
         msg = goAlone ? act(p, root.t("You call %1 as trump and go alone.", sn), root.t("%1 calls %2 as trump and goes alone.", names[p], sn))
@@ -130,8 +111,7 @@ Item {
             else passBid(p)
         }
     }
-    function play(p, c) { playIn(p, c); save() }
-    function playIn(p, c) {
+    function play(p, c) {
         var h = hands.slice()
         h[p] = h[p].filter(function(x) { return x !== c })
         hands = h
@@ -149,8 +129,7 @@ Item {
         var ctx = { makers: E.team(p) === E.team(maker), partnerWinning: trick.length > 0 && E.trickWinner(trick, trump).p === (p + 2) % 4 }
         play(p, E.botPlay(hands[p], trick, trump, ctx))
     }
-    function endTrick() { endTrickIn(); save() }
-    function endTrickIn() {
+    function endTrick() {
         var w = E.trickWinner(trick, trump).p
         var tk = tricks.slice(); tk[w % 2] += 1; tricks = tk
         trick = []; leader = w; turn = w
@@ -177,7 +156,6 @@ Item {
         try { var o = JSON.parse(sys.readData("euchre") || "null")
             if (o) { wins = o.wins || 0; losses = o.losses || 0
                 if (o.scores && Math.max(o.scores[0], o.scores[1]) < 10) { scores = o.scores; handNo = o.handNo || 0 } }
-            if (o && Math.max(scores[0], scores[1]) < 10 && restoreHand(o)) return
         } catch (e) {}
         dealer = handNo % 4
         deal()
@@ -213,10 +191,10 @@ Item {
         Repeater { model: eu.hands[0]
             Card { x: eu.cardX(index, eu.hands[0].length); y: 24
                    rank: modelData.r; suit: modelData.s; s: 1.0
-                   opacity: eu.phase === 3 && eu.turn === 0 && eu.ok.indexOf(eu.hands[0][index]) < 0 ? 0.4 : 1
+                   opacity: eu.phase === 3 && eu.turn === 0 && eu.ok.indexOf(modelData) < 0 ? 0.4 : 1
                    MouseArea { anchors.fill: parent; onClicked: {
-                       if (eu.phase === 2) eu.discard(eu.hands[0][index])
-                       else if (eu.phase === 3 && eu.turn === 0 && eu.ok.indexOf(eu.hands[0][index]) >= 0) eu.play(0, eu.hands[0][index]) } } } }
+                       if (eu.phase === 2) eu.discard(modelData)
+                       else if (eu.phase === 3 && eu.turn === 0 && eu.ok.indexOf(modelData) >= 0) eu.play(0, modelData) } } } }
     }
     // action bar
     Row { id: bar; anchors.top: handBox.bottom; anchors.topMargin: 20; anchors.horizontalCenter: parent.horizontalCenter; spacing: 12
@@ -225,7 +203,7 @@ Item {
         Repeater { model: eu.phase === 1 && eu.bidSeat === 0 ? eu.suitChoices() : []
             Btn { width: 170; size: 28; label: root.t(eu.suitNames[modelData]); onClicked: eu.callSuit(0, modelData, eu.myAlone) } }
         Btn { visible: eu.phase === 1 && eu.bidSeat === 0; width: 130; label: root.t("Pass"); dim: eu.dealer === 0 && eu.asked === 3; onClicked: { if (!(eu.dealer === 0 && eu.asked === 3)) eu.passBid(0) } }
-        Btn { visible: eu.phase <= 1 && eu.bidSeat === 0; width: 170; size: 28; label: root.t("Go alone"); filled: eu.myAlone; onClicked: { eu.myAlone = !eu.myAlone; eu.save() } }
+        Btn { visible: eu.phase <= 1 && eu.bidSeat === 0; width: 170; size: 28; label: root.t("Go alone"); filled: eu.myAlone; onClicked: eu.myAlone = !eu.myAlone }
         Caps { visible: eu.phase === 2; width: 858; horizontalAlignment: Text.AlignHCenter; text: root.t("TAP A CARD TO THROW IT AWAY"); color: "#555" }
         Btn { visible: eu.phase === 4; width: 400; filled: true; label: root.t("Next hand"); onClicked: eu.nextHand() }
     }

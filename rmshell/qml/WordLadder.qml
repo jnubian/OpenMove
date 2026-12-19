@@ -21,14 +21,12 @@ Item {
     readonly property int optimal: puz ? puz.path.length - 1 : 0
 
     function save() {
-        sys.writeData("wordladder", JSON.stringify({ lang: root.wordLang, len: len, puz: puz, steps: steps, solved: solvedCount,
+        sys.writeData("wordladder", JSON.stringify({ len: len, puz: puz, steps: steps, solved: solvedCount,
                                                      perfect: perfect, won: solved, hinted: hinted }))
     }
-    property string wordText: ""          // the word list of the language, read when the page opens
     function ensurePrep() {
-        if (!wordText) return false
         if (!prep || prep.len !== len) {
-            var p = W.prepare(wordText, len)
+            var p = W.prepare(sys.readData("words") || "", len)
             p.len = len; prep = p
         }
         return prep.arr.length > 0
@@ -66,7 +64,7 @@ Item {
     }
     function clearHint() { hintNext = ""; hintT.stop() }
     function hint() {
-        if (solved || !puz || !prep) return
+        if (solved || !puz) return
         var used = {}
         rows.forEach(function(r) { used[r] = true })
         var w = W.nextStep(cur(), puz.target, prep.set, used, 8)
@@ -86,20 +84,17 @@ Item {
         len = len === 3 ? 4 : len === 4 ? 5 : 3
         prep = null; newPuzzle()
     }
-    function restore() {
+    Component.onCompleted: {
+        if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint)
         try {
             var o = JSON.parse(sys.readData("wordladder") || "null")
-            if (o && o.puz && o.len && (o.lang || "en") === root.wordLang) {          // a ladder saved in another language is not continued
+            if (o && o.puz && o.len) {
                 len = o.len; solvedCount = o.solved || 0; perfect = o.perfect || 0
                 puz = o.puz; steps = o.steps || []; solved = !!o.won; hinted = !!o.hinted
                 if (ensurePrep()) { msg = solved ? root.t("Solved. Tap New for another ladder") : root.t("Keep going from %1", cur().toUpperCase()); return }
-            } else if (o) { solvedCount = o.solved || 0; perfect = o.perfect || 0 }
+            }
         } catch (e) {}
         newPuzzle()
-    }
-    Component.onCompleted: {
-        msg = root.t("Loading words…")
-        root.loadWords("", function (txt) { wl.wordText = txt; wl.restore(); if (startPage.indexOf("#hint") >= 0) Qt.callLater(hint) })
     }
 
     AppHeader { id: hd; title: root.t("Word Ladder"); note: root.t("%1 SOLVED", wl.solvedCount) }
