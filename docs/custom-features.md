@@ -4,9 +4,12 @@ This fork adds several user-facing apps and utilities to OpenMove (`rmshell`). T
 
 ## Home Screen
 
-<p><img src="images/custom/sleepscreen.png" width="49%" /></p>
-
 *Don't Panic, the motto emblazoned in friendly, reassuring letters on the cover of the Hitchhiker's Guide to the Galaxy, is not merely advice; it is a lifestyle. An unwritten rule in the unscrupulous bylaws of the universe, 'Don't Panic' serves as an essential reminder to all beings that, no matter how dire the situation, keeping one's towel firmly in grasp and one's wit as sharp as a Betelgeusian's mind blade will undoubtedly see them through even the blackest of holes."* (from the novel *The Hitchhiker's Guide to the Galaxy* by Douglas Adams)
+
+<p>
+  <img src="images/custom/sleepscreen.png" width="49%" /><br>
+  <sub>Sleep Screen</sub>
+</p>
 
 ## Security Lock (Passcode)
 
