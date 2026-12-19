@@ -45,40 +45,50 @@ A device you paid for should do what you want. Fork it, break it, make it better
 
 This fork adds the following on top of upstream OpenMove:
 
+<p><img src="docs/images/custom/sleepscreen.png" width="32%" /></p>
+
 *Don't Panic, the motto emblazoned in friendly, reassuring letters on the cover of the Hitchhiker's Guide to the Galaxy, is not merely advice; it is a lifestyle. An unwritten rule in the unscrupulous bylaws of the universe, 'Don't Panic' serves as an essential reminder to all beings that, no matter how dire the situation, keeping one's towel firmly in grasp and one's wit as sharp as a Betelgeusian's mind blade will undoubtedly see them through even the blackest of holes."* (from the novel *The Hitchhiker's Guide to the Galaxy* by Douglas Adams)
 
 - **Security Lock (Passcode)** — wake/boot PIN lock (`LockPage.qml`), salted SHA-256 PIN hash storage, SSH recovery.
+
+<p><img src="docs/images/custom/lockscreen.png" width="32%" /></p>
+
 - **Library (EPUB Reader)** — stock-library EPUB reader (`EpubReader.qml`) with covers, page counts, hide, swipe/dictionary, per-book settings/position; PDFs handed to KOReader.
+
+<p>
+  <img src="docs/images/custom/library.png" width="32%" />
+  <img src="docs/images/custom/book-cover.png" width="32%" />
+</p>
+
 - **NYC Subway** — uptown/downtown arrival countdown clock plus subway map (`Subway.qml`, `SubwayMap.qml`).
+
+<p>
+  <img src="docs/images/custom/subway-countdown.png" width="32%" />
+  <img src="docs/images/custom/subway-map.png" width="32%" />
+</p>
+
 - **BBS** — Telnet BBS directory + terminal (`BBS.qml`, `BbsTerm.js`) via `bbs-session` daemon.
+
+<p>
+  <img src="docs/images/custom/bbs.png" width="32%" />
+  <img src="docs/images/custom/bbs-connect.png" width="32%" />
+</p>
+<p><img src="docs/images/custom/bbs-connected.png" width="32%" /></p>
+
 - **Gopher** — Gopher client (`Gopher.qml`) via `gopher-fetch` daemon/file protocol.
+
+<p><img src="docs/images/custom/gopher.png" width="32%" /></p>
+
 - **ISS Tracker** — landscape real time tracker of the International Space Station with city/reference data (`ISS.qml`).
+
+<p><img src="docs/images/custom/iss.png" width="32%" /></p>
+
 - **Calendar** — Daily Calendar synched to Google Calendar (requires secret url).
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
 
 <p>
-  <img src="docs/images/custom/sleepscreen.png" width="32%" />
-  <img src="docs/images/custom/iss.png" width="32%" />
-  <img src="docs/images/custom/subway-countdown.png" width="32%" />
-</p>
-<p>
-  <img src="docs/images/custom/subway-map.png" width="32%" />
-  <img src="docs/images/custom/lockscreen.png" width="32%" />
-  <img src="docs/images/custom/library.png" width="32%" />
-</p>
-<p>
-  <img src="docs/images/custom/book-cover.png" width="32%" />
-  <img src="docs/images/custom/gopher.png" width="32%" />
-  <img src="docs/images/custom/bbs.png" width="32%" />
-</p>
-<p>
-  <img src="docs/images/custom/bbs-connect.png" width="32%" />
-  <img src="docs/images/custom/bbs-connected.png" width="32%" />
   <img src="docs/images/custom/radio-frequencies.png" width="32%" />
-</p>
-<p>
   <img src="docs/images/custom/radio-frequencies-2.png" width="32%" />
-  <img src="docs/images/custom/homescreen.png" width="32%" />
 </p>
 
 See [`docs/custom-features.md`](docs/custom-features.md) for full details.
