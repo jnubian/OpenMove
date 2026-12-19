@@ -57,13 +57,13 @@ This fork adds the following on top of upstream OpenMove:
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
 
 <p>
-  <img src="docs/images/custom/lockscreen.png" width="32%" />
   <img src="docs/images/custom/sleepscreen.png" width="32%" />
   <img src="docs/images/custom/iss.png" width="32%" />
+  <img src="docs/images/custom/subway-countdown.png" width="32%" />
 </p>
 <p>
-  <img src="docs/images/custom/subway-countdown.png" width="32%" />
   <img src="docs/images/custom/subway-map.png" width="32%" />
+  <img src="docs/images/custom/lockscreen.png" width="32%" />
   <img src="docs/images/custom/library.png" width="32%" />
 </p>
 <p>
