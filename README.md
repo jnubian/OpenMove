@@ -45,12 +45,14 @@ A device you paid for should do what you want. Fork it, break it, make it better
 
 This fork adds the following on top of upstream OpenMove:
 
+*Don't Panic, the motto emblazoned in friendly, reassuring letters on the cover of the Hitchhiker's Guide to the Galaxy, is not merely advice; it is a lifestyle. An unwritten rule in the unscrupulous bylaws of the universe, 'Don't Panic' serves as an essential reminder to all beings that, no matter how dire the situation, keeping one's towel firmly in grasp and one's wit as sharp as a Betelgeusian's mind blade will undoubtedly see them through even the blackest of holes."* (from the novel *The Hitchhiker's Guide to the Galaxy* by Douglas Adams)
+
 - **Security Lock (Passcode)** — wake/boot PIN lock (`LockPage.qml`), salted SHA-256 PIN hash storage, SSH recovery.
 - **Library (EPUB Reader)** — stock-library EPUB reader (`EpubReader.qml`) with covers, page counts, hide, swipe/dictionary, per-book settings/position; PDFs handed to KOReader.
-- **NYC Subway** — Roosevelt Island live uptown/downtown countdowns plus subway map (`Subway.qml`, `SubwayMap.qml`).
+- **NYC Subway** — uptown/downtown arrival countdown clock plus subway map (`Subway.qml`, `SubwayMap.qml`).
 - **BBS** — Telnet BBS directory + terminal (`BBS.qml`, `BbsTerm.js`) via `bbs-session` daemon.
 - **Gopher** — Gopher client (`Gopher.qml`) via `gopher-fetch` daemon/file protocol.
-- **ISS Tracker** — ISS map/tracker (`ISS.qml`) with city/reference data.
+- **ISS Tracker** — landscape real time tracker of the International Space Station with city/reference data (`ISS.qml`).
 - **Calendar** — Daily Calendar synched to Google Calendar (requires secret url).
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
 

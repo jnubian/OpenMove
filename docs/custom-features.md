@@ -2,6 +2,8 @@
 
 This fork adds several user-facing apps and utilities to OpenMove (`rmshell`). They are designed for the reMarkable tablet UI (QML) and follow the existing app/navigation patterns.
 
+*Don't Panic, the motto emblazoned in friendly, reassuring letters on the cover of the Hitchhiker's Guide to the Galaxy, is not merely advice; it is a lifestyle. An unwritten rule in the unscrupulous bylaws of the universe, 'Don't Panic' serves as an essential reminder to all beings that, no matter how dire the situation, keeping one's towel firmly in grasp and one's wit as sharp as a Betelgeusian's mind blade will undoubtedly see them through even the blackest of holes."* (from the novel *The Hitchhiker's Guide to the Galaxy* by Douglas Adams)
+
 ## Security Lock (Passcode)
 
 **Files:** `rmshell/qml/LockPage.qml`
@@ -31,7 +33,7 @@ Read EPUBs from the stock reMarkable library without leaving OpenMove.
 
 **Files:** `rmshell/qml/Subway.qml`, `rmshell/qml/SubwayMap.qml`
 
-Live NYC subway arrival information focused on Roosevelt Island.
+Uptown/downtown arrival countdown clock plus subway map.
 
 - **Live countdowns:** shows uptown/downtown platform countdowns (minutes / “NOW”).
 - **Data source:** MTA-derived feed via `https://nyc-subway-status.com/api/stops/roosevelt-island`.
@@ -67,7 +69,7 @@ A Gopher (port 70) client.
 
 **Files:** `rmshell/qml/ISS.qml`, `rmshell/qml/CityData.js`
 
-An ISS tracking page.
+Landscape real time tracker of the International Space Station with city/reference data.
 
 - **Live position:** shows the International Space Station location on a map view.
 - **Map controls:** landscape-friendly map with zoom/city focus.
