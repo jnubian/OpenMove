@@ -92,3 +92,21 @@ Offline radio frequency reference pages (separate from the streaming Radio app).
 
 - These apps follow the OpenMove pattern: QML UI in `rmshell/qml/` with small daemons/shell helpers for work QML cannot do directly (processes, parsing/extraction, network helpers where needed).
 - Some features depend on device services/scripts (`bbs-session`, `epub-fetch`, `gopher-fetch`) being installed/enabled on the tablet.
+
+## Screenshots
+
+Place screenshots in `docs/images/custom/` (color):
+
+- `lockscreen.png` — Security lock / passcode screen
+- `sleepscreen.png` — Sleep screen
+- `iss.png` — ISS tracker
+- `subway-countdown.png` — NYC Subway countdown screen
+- `subway-map.png` — NYC Subway map
+
+```md
+![Lock screen](images/custom/lockscreen.png)
+![Sleep screen](images/custom/sleepscreen.png)
+![ISS tracker](images/custom/iss.png)
+![Subway countdown](images/custom/subway-countdown.png)
+![Subway map](images/custom/subway-map.png)
+```

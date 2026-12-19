@@ -1,4 +1,4 @@
-<h1 align="center">OpenMove</h1>
+<h1 align="center">OpenMove (Don't Panic Edition)</h1>
 
 <p align="center">
   <b>Apps, games and a local AI for the reMarkable Paper Pro Move.</b><br>
@@ -30,7 +30,7 @@
   <img src="docs/images/hero.png" alt="OpenMove on a reMarkable Paper Pro Move e-ink tablet: the offline AI chat writing code, the home screen with weather and news, the games tab, and chess against Stockfish" width="100%">
 </p>
 
-OpenMove is an open-source launcher for the reMarkable Paper Pro Move. It adds a home screen, about
+OpenMove (Don't Panic Edition) is an open-source launcher for the reMarkable Paper Pro Move. It adds a home screen, about
 100 games, a web browser, a local AI model (llama.cpp), the Stockfish chess engine, Doom and offline
 tools to the e-ink tablet, next to the stock software rather than instead of it.
 
