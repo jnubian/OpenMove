@@ -56,7 +56,32 @@ This fork adds the following on top of upstream OpenMove:
 - **Calendar** — Daily Calendar synched to Google Calendar (requires secret url).
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
 
-See [`docs/custom-features.md`](docs/custom-features.md) for details and screenshot slots.
+<p>
+  <img src="docs/images/custom/lockscreen.png" width="32%" />
+  <img src="docs/images/custom/sleepscreen.png" width="32%" />
+  <img src="docs/images/custom/iss.png" width="32%" />
+</p>
+<p>
+  <img src="docs/images/custom/subway-countdown.png" width="32%" />
+  <img src="docs/images/custom/subway-map.png" width="32%" />
+  <img src="docs/images/custom/library.png" width="32%" />
+</p>
+<p>
+  <img src="docs/images/custom/book-cover.png" width="32%" />
+  <img src="docs/images/custom/gopher.png" width="32%" />
+  <img src="docs/images/custom/bbs.png" width="32%" />
+</p>
+<p>
+  <img src="docs/images/custom/bbs-connect.png" width="32%" />
+  <img src="docs/images/custom/bbs-connected.png" width="32%" />
+  <img src="docs/images/custom/radio-frequencies.png" width="32%" />
+</p>
+<p>
+  <img src="docs/images/custom/radio-frequencies-2.png" width="32%" />
+  <img src="docs/images/custom/homescreen.png" width="32%" />
+</p>
+
+See [`docs/custom-features.md`](docs/custom-features.md) for full details.
 
 <table>
 <tr>
