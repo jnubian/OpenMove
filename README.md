@@ -51,7 +51,7 @@ This fork adds the following on top of upstream OpenMove:
 - **BBS** — Telnet BBS directory + terminal (`BBS.qml`, `BbsTerm.js`) via `bbs-session` daemon.
 - **Gopher** — Gopher client (`Gopher.qml`) via `gopher-fetch` daemon/file protocol.
 - **ISS Tracker** — ISS map/tracker (`ISS.qml`) with city/reference data.
-- **Calendar** — upcoming events view with deduped next-8 list, tap-a-day detail view, and past-event browsing.
+- **Calendar** — Daily Calendar synched to Google Calendar (requires secret url).
 - **Radio Frequencies** — offline Survival-tab reference pages (Emergency nationwide, NYC Repeaters, Marine VHF, Airband).
 
 See [`docs/custom-features.md`](docs/custom-features.md) for details and screenshot slots.

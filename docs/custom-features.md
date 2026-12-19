@@ -78,7 +78,7 @@ An ISS tracking page.
 
 **Files:** `rmshell/qml/CalendarPage.qml`
 
-Improved calendar view.
+Daily Calendar synched to Google Calendar (requires secret url).
 
 - **Upcoming events:** shows the next 8 deduped upcoming events.
 - **Day view:** tap a day to see only that day’s events.
