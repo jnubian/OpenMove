@@ -22,9 +22,9 @@ A PIN lock screen for wake/boot protection.
 - **Enable/disable:** controlled by `power.lockOnWake` (when enabled, the lock is shown on wake/boot).
 - **Recovery (owner, via SSH):** remove `data/lockpin.json` or set `power.lockOnWake=false` to regain access if the PIN is forgotten.
 
-<p><img src="images/custom/lockscreen.png" width="49%" /></p>
-
 ## Library (EPUB Reader)
+
+<p><img src="images/custom/lockscreen.png" width="49%" /></p>
 
 **Files:** `rmshell/qml/EpubReader.qml`, `rmshell/epub-fetch.sh`, `rmshell/units/epub-fetch.service`
 
