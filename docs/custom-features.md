@@ -73,11 +73,9 @@ A Telnet BBS browser/terminal for the reMarkable.
 - **Session handling:** output is polled from the daemon and replayed/resized when orientation changes.
 
 <p>
-  <img src="images/custom/bbs.png" width="49%" />
-  <img src="images/custom/bbs-connect.png" width="49%" />
-</p>
-<p>
-  <img src="images/custom/bbs-connected.png" width="49%" />
+  <img src="images/custom/bbs.png" width="32%" />
+  <img src="images/custom/bbs-connect.png" width="32%" />
+  <img src="images/custom/bbs-connected.png" width="32%" />
 </p>
 
 ## Gopher
