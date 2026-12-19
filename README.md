@@ -51,7 +51,10 @@ This fork adds the following on top of upstream OpenMove:
 
 - **Security Lock (Passcode)** — wake/boot PIN lock (`LockPage.qml`), salted SHA-256 PIN hash storage, SSH recovery.
 
-<p><img src="docs/images/custom/lockscreen.png" width="32%" /></p>
+<p>
+  <img src="docs/images/custom/lockscreen.png" width="32%" />
+  <img src="docs/images/custom/homescreen.png" width="32%" />
+</p>
 
 - **Library (EPUB Reader)** — stock-library EPUB reader (`EpubReader.qml`) with covers, page counts, hide, swipe/dictionary, per-book settings/position; PDFs handed to KOReader.
 
