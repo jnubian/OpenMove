@@ -1,0 +1,94 @@
+# Custom Features (OpenMove fork)
+
+This fork adds several user-facing apps and utilities to OpenMove (`rmshell`). They are designed for the reMarkable tablet UI (QML) and follow the existing app/navigation patterns.
+
+## Security Lock (Passcode)
+
+**Files:** `rmshell/qml/LockPage.qml`
+
+A PIN lock screen for wake/boot protection.
+
+- **Setup:** first use (no PIN stored) prompts you to enter and confirm a PIN.
+- **Unlock:** enter the PIN to continue.
+- **Storage:** the PIN is not stored in plain text; only a salted SHA-256 hash is saved to `data/lockpin.json` via `sys.writeData`.
+- **Enable/disable:** controlled by `power.lockOnWake` (when enabled, the lock is shown on wake/boot).
+- **Recovery (owner, via SSH):** remove `data/lockpin.json` or set `power.lockOnWake=false` to regain access if the PIN is forgotten.
+
+## Library (EPUB Reader)
+
+**Files:** `rmshell/qml/EpubReader.qml`, `rmshell/epub-fetch.sh`, `rmshell/units/epub-fetch.service`
+
+Read EPUBs from the stock reMarkable library without leaving OpenMove.
+
+- **Library view:** lists EPUB documents from the device library, with cover, title, page count, and duplicate collapsing.
+- **Open/read:** extracts and renders EPUB text for reading on-device.
+- **Hide items:** library rows can be hidden (persisted across restarts in `epub_hidden`).
+- **Reading controls:** tap to show/hide controls; swipe to turn pages; word lookup/dictionary support.
+- **Per-book state:** remembers reading settings/position per book (font/size/margins/spacing/bold/alignment/page).
+- **PDFs:** PDFs are handed off to KOReader (no built-in PDF renderer in the launcher).
+
+## NYC Subway
+
+**Files:** `rmshell/qml/Subway.qml`, `rmshell/qml/SubwayMap.qml`
+
+Live NYC subway arrival information focused on Roosevelt Island.
+
+- **Live countdowns:** shows uptown/downtown platform countdowns (minutes / “NOW”).
+- **Data source:** MTA-derived feed via `https://nyc-subway-status.com/api/stops/roosevelt-island`.
+- **Refresh:** manual Refresh button plus automatic periodic refresh (60s timer).
+- **Status:** shows LIVE/CACHED/OFFLINE/LOADING and last fetch time.
+- **Line styling:** route colors (e.g. F/R) for quick scanning.
+- **Map:** includes a subway map view (`SubwayMap.qml`).
+
+## BBS (Telnet)
+
+**Files:** `rmshell/qml/BBS.qml`, `rmshell/qml/BbsTerm.js`, `rmshell/bbs-session.sh`, `rmshell/units/bbs-session.service`
+
+A Telnet BBS browser/terminal for the reMarkable.
+
+- **Directory:** loads the Telnet BBS Guide brief list (cached locally for offline reuse).
+- **Connect:** opens a BBS through the `bbs-session` daemon (`busybox telnet`); QML does not spawn processes directly.
+- **Terminal view:** renders terminal output, supports typing and special keys (Enter, Backspace, Esc, Ctrl+C, Tab, arrows).
+- **Layout:** works in portrait/landscape; keyboard is scaled for the screen and can be adjusted.
+- **Session handling:** output is polled from the daemon and replayed/resized when orientation changes.
+
+## Gopher
+
+**Files:** `rmshell/qml/Gopher.qml`, `rmshell/gopher-fetch.sh`
+
+A Gopher (port 70) client.
+
+- **Browsing:** navigate gopher menus and open text items.
+- **Daemon-backed fetch:** requests are written to `data/gopher-request.json`; results are returned as chunked text (`data/gopher-r<N>.json`) plus a manifest (`data/gopher-result.json`).
+- **Navigation:** back/history, menu paging, text paging.
+- **Input:** supports typed address/query flows for selectors/search prompts.
+
+## ISS Tracker
+
+**Files:** `rmshell/qml/ISS.qml`, `rmshell/qml/CityData.js`
+
+An ISS tracking page.
+
+- **Live position:** shows the International Space Station location on a map view.
+- **Map controls:** landscape-friendly map with zoom/city focus.
+- **Context:** displays orbital/path information and relevant ISS details (including ham radio frequencies/UTC/time-related info as implemented).
+- **Data:** uses local city/reference data (`CityData.js`) for map/city navigation.
+
+## Radio Frequencies
+
+**Files:** `rmshell/qml/RadioFrequencies.qml`, `rmshell/qml/RadioData.js`, `rmshell/qml/RadioList.qml`, `rmshell/qml/NyEmergencyFrequencies.qml`, `rmshell/qml/NyRepeaters.qml`, `rmshell/qml/MarineVHF.qml`, `rmshell/qml/Airband.qml`
+
+Offline radio frequency reference pages (separate from the streaming Radio app).
+
+- **Location in UI:** Radio Frequencies entry in the **Survival** tab (streaming Radio remains under Everyday).
+- **Pages included:**
+  - **Emergency Frequencies** (nationwide: NOAA/NWS, FEMA/SHARES, disaster/Red Cross, USCG, civil air distress, COSPAS-SARSAT, GMRS/FRS/MURS/CB)
+  - **NYC Repeaters** (common UHF/VHF ham repeaters + NOAA weather)
+  - **Marine VHF** (channels 16/9/13/22A etc.)
+  - **Airband** (JFK/LGA/EWR/TEB/NYC area)
+- **Offline:** data is static/local in `RadioData.js` and rendered via shared `RadioList.qml`.
+
+## Notes
+
+- These apps follow the OpenMove pattern: QML UI in `rmshell/qml/` with small daemons/shell helpers for work QML cannot do directly (processes, parsing/extraction, network helpers where needed).
+- Some features depend on device services/scripts (`bbs-session`, `epub-fetch`, `gopher-fetch`) being installed/enabled on the tablet.
