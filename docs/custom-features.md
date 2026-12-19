@@ -102,7 +102,7 @@ Landscape real time tracker of the International Space Station with city/referen
 - **Context:** displays orbital/path information and relevant ISS details (including ham radio frequencies/UTC/time-related info as implemented).
 - **Data:** uses local city/reference data (`CityData.js`) for map/city navigation.
 
-<p><img src="images/custom/iss.png" width="49%" /></p>
+<p><img src="images/custom/iss.png" width="70%" /></p>
 
 ## Calendar
 
