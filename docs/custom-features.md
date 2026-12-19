@@ -75,7 +75,6 @@ A Telnet BBS browser/terminal for the reMarkable.
 
 <p>
   <img src="images/custom/bbs.png" width="32%" />
-  <img src="images/custom/bbs-connect.png" width="32%" />
   <img src="images/custom/bbs-connected.png" width="32%" />
 </p>
 

@@ -74,7 +74,6 @@ This fork adds the following on top of upstream OpenMove:
 
 <p>
   <img src="docs/images/custom/bbs.png" width="32%" />
-  <img src="docs/images/custom/bbs-connect.png" width="32%" />
   <img src="docs/images/custom/bbs-connected.png" width="32%" />
 </p>
 
